@@ -102,6 +102,7 @@ body {
   gap: 6px;
   text-align: center;
   outline: none;
+  touch-action: manipulation;
 }
 
 .win-btn:focus-visible {
@@ -196,6 +197,17 @@ body {
 }
 .desktop-stutter {
   animation: stutterShake 0.12s steps(2, end) 1;
+}
+
+@keyframes bsodFlash {
+  0%, 19% { background-color: #0000aa; }
+  20%, 34% { background-color: #008080; }
+  35%, 64% { background-color: #0000aa; }
+  65%, 79% { background-color: #000066; }
+  80%, 100% { background-color: #008080; }
+}
+.bsod-flash {
+  animation: bsodFlash 0.48s steps(1, end) 1;
 }
 
 /* Classic Win98 Scrollbars */
@@ -560,17 +572,22 @@ body {
 
 .progress-text {
   position: absolute;
-  inset: 0;
-  display: flex;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 8px);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: bold;
   color: var(--win-black);
-  text-shadow: 1px 1px 0 var(--win-light), -1px -1px 0 var(--win-light), 1px -1px 0 var(--win-light), -1px 1px 0 var(--win-light);
+  background: #ffffff;
+  border: 1px solid var(--win-navy);
   pointer-events: none;
-  padding: 0 4px;
+  padding: 0 5px;
+  line-height: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -627,8 +644,8 @@ body {
 
 .timeline-row {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
 }
 
 .tl-chip {
@@ -1023,26 +1040,117 @@ body {
   white-space: nowrap;
 }
 
-/* Giant red button slammed onto screen at climax */
+.sb-mega-row {
+  margin-top: 6px;
+}
+
+.sb-mega-row .win-btn {
+  width: 100%;
+  min-height: 36px;
+  background: #d4d0c8;
+}
+
+.modal-actions-stack {
+  justify-content: flex-end;
+}
+
+/* Secret Easter Egg: ARTIFACT_OUTPUT.BMP */
+#backdrop-artifact {
+  z-index: 640;
+}
+
+#backdrop-shredder {
+  z-index: 780;
+}
+
+#backdrop-receipt {
+  z-index: 820;
+}
+
+.modal-artifact {
+  width: 340px;
+}
+
+.artifact-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.artifact-frame {
+  padding: 6px;
+  background: #000000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#artifact-canvas {
+  display: block;
+  width: 192px;
+  height: 192px;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.artifact-caption {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.35;
+  color: var(--win-black);
+}
+
+.artifact-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--win-darker);
+  letter-spacing: 0.5px;
+}
+
+.artifact-ok-btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+/* Giant red button slammed onto screen at climax / Mega Swarm */
 .virus-slam {
   position: fixed;
   left: 50%;
   bottom: calc(var(--taskbar-h) + 12px);
   transform: translateX(-50%);
   width: min(620px, calc(100vw - 16px));
-  z-index: 650;
+  z-index: 750;
   padding: 4px;
   background: var(--win-black);
   border: 2px solid var(--win-light);
 }
 
+.virus-slam.virus-slam-center {
+  bottom: auto;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 3px solid #ffff00;
+  padding: 6px;
+}
+
 .virus-slam-btn {
   width: 100%;
-  min-height: 54px;
-  font-size: clamp(13px, 3.6vw, 19px);
+  min-height: 58px;
+  font-size: clamp(13px, 3.8vw, 20px);
   letter-spacing: 0.5px;
   padding: 10px 14px;
   text-transform: uppercase;
+}
+
+/* Mobile bottom-third HUD dock (hidden on desktop) */
+#mobile-hud-dock {
+  display: none;
 }
 
 /* ==========================================================================
@@ -1220,17 +1328,36 @@ body {
   padding: 4px 0;
 }
 
-.receipt-stamp {
-  margin: 10px auto 8px;
-  padding: 5px 8px;
-  border: 3px solid #cc0000;
-  color: #cc0000;
+.receipt-rank-stamp {
+  margin: 10px auto 6px;
+  padding: 6px 8px;
+  border: 3px solid #b87600;
+  outline: 1px solid currentColor;
+  outline-offset: -4px;
+  color: #b87600;
+  background: #fff3c4;
   font-weight: bold;
-  font-size: 13px;
+  font-size: 12px;
   text-align: center;
-  letter-spacing: 1px;
-  transform: rotate(-2deg);
-  max-width: 220px;
+  letter-spacing: 0.6px;
+  transform: rotate(-3deg);
+  max-width: 248px;
+}
+
+.receipt-verdict-line {
+  text-align: center;
+  font-size: 11px;
+  font-weight: bold;
+  color: #cc0000;
+  margin-bottom: 4px;
+}
+
+.receipt-mega-badge {
+  text-align: center;
+  font-size: 10px;
+  font-weight: bold;
+  color: #000080;
+  margin-bottom: 4px;
 }
 
 .receipt-barcode {
@@ -1545,11 +1672,11 @@ body {
   }
 
   #main-window {
-    width: calc(100vw - 8px);
-    top: 62px;
-    left: 4px;
+    width: calc(100vw - 16px);
+    top: 58px;
+    left: 8px;
     transform: none;
-    max-height: calc(100dvh - var(--taskbar-h) - 66px);
+    max-height: calc(100dvh - var(--taskbar-h) - 170px);
   }
 
   #main-window .win-body {
@@ -1595,39 +1722,74 @@ body {
   }
 
   .secondary-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 4px;
   }
 
   .win-btn {
-    min-height: 34px;
+    min-height: 38px;
     font-size: 12px;
+    touch-action: manipulation;
   }
 
-  .win-btn-primary {
-    min-height: 40px;
-    font-size: 13px;
+  /* 44px+ touch targets for modals, QTE mash button, snowboarding controls, and primary CTA */
+  .modal-window .win-btn,
+  .mocap-tap-btn,
+  .sb-steer-btn,
+  .sb-mega-row .win-btn,
+  .win-btn-primary,
+  .mobile-spawn-cta,
+  .receipt-actions .win-btn {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .modal-actions .win-btn {
+    width: 100%;
+  }
+
+  .modal-window {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - var(--taskbar-h) - 16px);
+  }
+
+  .modal-artifact {
+    width: min(320px, calc(100vw - 16px));
+  }
+
+  #artifact-canvas {
+    width: 160px;
+    height: 160px;
   }
 
   .agent-term {
     width: calc(100vw - 16px);
-    max-width: calc(100vw - 12px);
+    max-width: calc(100vw - 16px);
   }
 
   .term-screen {
-    height: 86px;
+    height: 82px;
     font-size: 10px;
   }
 
+  .term-yell-btn {
+    min-height: 28px;
+    padding: 2px 8px;
+  }
+
   .timeline-row {
-    grid-template-columns: 0.72fr 1.38fr 0.85fr 0.98fr 1.07fr;
-    gap: 2px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
   }
 
   .tl-chip {
-    font-size: 8.5px;
-    letter-spacing: -0.25px;
-    padding: 2px 1px;
+    font-size: 9px;
+    padding: 2px 2px;
   }
 
   .bottom-actions {
@@ -1647,6 +1809,72 @@ body {
 
   .receipt-actions {
     grid-template-columns: 1fr;
+  }
+
+  /* Persistent mobile bottom-third HUD dock above taskbar */
+  #mobile-hud-dock {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: fixed;
+    left: 6px;
+    right: 6px;
+    bottom: calc(var(--taskbar-h) + 6px);
+    padding: 5px;
+    z-index: 540;
+  }
+
+  .mobile-hud-metrics {
+    display: grid;
+    grid-template-columns: 1.25fr 0.95fr 0.7fr;
+    gap: 4px;
+  }
+
+  .mobile-hud-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3px 4px;
+    background: var(--win-light);
+    min-width: 0;
+  }
+
+  .mh-label {
+    font-size: 8px;
+    font-weight: bold;
+    color: var(--win-darker);
+    letter-spacing: 0.3px;
+  }
+
+  .mh-val {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mh-burn {
+    color: #005500;
+  }
+
+  .mh-temp {
+    color: #000080;
+  }
+
+  .mh-temp.hot {
+    color: var(--win-red);
+  }
+
+  .mobile-spawn-cta {
+    width: 100%;
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+
+  .virus-slam:not(.virus-slam-center) {
+    bottom: calc(var(--taskbar-h) + 114px);
   }
 
   .tray-clock,
@@ -1682,7 +1910,7 @@ body {
 
   .win-ctrl-btn {
     width: 24px;
-    height: 20px;
+    height: 22px;
   }
 }
 
@@ -1694,6 +1922,7 @@ body {
   .flashing-alert,
   .flashing-title,
   .desktop-stutter,
+  .bsod-flash,
   .paper-sheet {
     animation: none !important;
   }

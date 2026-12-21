@@ -1,4 +1,4 @@
-// Thermal Printer Incident Receipt population + Canvas PNG exporter
+// Thermal Printer Incident Receipt population + Rank system + Canvas PNG exporter
 
 export function formatMoney(amount) {
   return `$${amount.toLocaleString('en-US', {
@@ -14,38 +14,80 @@ export function formatDuration(totalSeconds) {
   return `${mm}:${ss}`;
 }
 
+export function computeRank({ megaSwarmTriggered, totalBurn, elapsedSec, peakAgents }) {
+  if (megaSwarmTriggered || (totalBurn > 8215 && elapsedSec < 90)) {
+    return {
+      label: 'GENERATIONAL PROMPTER',
+      color: '#b87600',
+      fill: '#fff3c4',
+    };
+  }
+  if (peakAgents >= 128) {
+    return {
+      label: 'CERTIFIED VIBE ARCHITECT',
+      color: '#000080',
+      fill: '#e6eeff',
+    };
+  }
+  return {
+    label: 'INTERNSHIP TERMINATED',
+    color: '#cc0000',
+    fill: '#ffe6e6',
+  };
+}
+
 export function populateReceiptDOM(summary) {
   const ticketNum = String(Math.floor(1000 + Math.random() * 8999));
   const today = new Date();
   const dateStr = `1998-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const rank = computeRank(summary);
+  const peakTempStr = `${Math.round(summary.peakCpuTemp)}°C`;
+  const megaStr = summary.megaSwarmTriggered ? 'YES' : 'NO';
 
   document.getElementById('rec-date').textContent = dateStr;
   document.getElementById('rec-ticket').textContent = `#${ticketNum}-VIRUS`;
   document.getElementById('rec-time').textContent = formatDuration(summary.elapsedSec);
   document.getElementById('rec-peak').textContent = String(summary.peakAgents);
   document.getElementById('rec-fired').textContent = String(summary.agentsFired);
+  document.getElementById('rec-models-fired').textContent = String(summary.modelsFired);
+  document.getElementById('rec-peak-temp').textContent = peakTempStr;
+  document.getElementById('rec-mega').textContent = megaStr;
   document.getElementById('rec-rolls').textContent = String(summary.floorRolls);
   document.getElementById('rec-burn').textContent = formatMoney(summary.totalBurn);
 
-  return { ...summary, dateStr, ticket: `#${ticketNum}-VIRUS` };
+  const rankEl = document.getElementById('rec-rank-stamp');
+  if (rankEl) {
+    rankEl.textContent = rank.label;
+    rankEl.style.color = rank.color;
+    rankEl.style.borderColor = rank.color;
+    rankEl.style.backgroundColor = rank.fill;
+  }
+
+  const megaBadge = document.getElementById('rec-mega-badge');
+  if (megaBadge) {
+    megaBadge.classList.toggle('hidden', !summary.megaSwarmTriggered);
+  }
+
+  return { ...summary, rank, dateStr, ticket: `#${ticketNum}-VIRUS` };
 }
 
 export function renderReceiptCanvas(data) {
+  const rank = data.rank || computeRank(data);
   const W = 600;
-  const H = 860;
+  const H = data.megaSwarmTriggered ? 1040 : 990;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Win98 teal background mat so posted screenshots look iconic on X / Discord
+  // Win98 teal background mat so screenshots pop on X / Discord
   ctx.fillStyle = '#008080';
   ctx.fillRect(0, 0, W, H);
 
-  const rx = 70;
-  const ry = 36;
-  const rw = W - 140;
-  const rh = H - 72;
+  const rx = 56;
+  const ry = 32;
+  const rw = W - 112;
+  const rh = H - 64;
 
   // Hard pixel drop shadow (no blur)
   ctx.fillStyle = '#004040';
@@ -73,17 +115,17 @@ export function renderReceiptCanvas(data) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  const left = rx + 34;
-  const right = rx + rw - 34;
+  const left = rx + 32;
+  const right = rx + rw - 32;
   const center = W / 2;
-  let y = ry + 64;
+  let y = ry + 62;
 
   // Header
   ctx.fillStyle = '#111111';
   ctx.textAlign = 'center';
   ctx.font = 'bold 34px "Courier New", Courier, monospace';
   ctx.fillText('SWARM.EXE INC.', center, y);
-  y += 28;
+  y += 26;
   ctx.font = 'bold 14px "Courier New", Courier, monospace';
   ctx.fillStyle = '#444444';
   ctx.fillText('AI ORCHESTRATION DISASTER RECEIPT', center, y);
@@ -93,18 +135,18 @@ export function renderReceiptCanvas(data) {
     ctx.textAlign = 'center';
     ctx.font = '15px "Courier New", Courier, monospace';
     ctx.fillStyle = '#555555';
-    ctx.fillText(char.repeat(36), center, y);
-    y += 28;
+    ctx.fillText(char.repeat(40), center, y);
+    y += 26;
   };
 
-  const drawRow = (label, value, bold = false, size = 18) => {
+  const drawRow = (label, value, bold = false, size = 17, color = '#111111') => {
     ctx.font = `${bold ? 'bold ' : ''}${size}px "Courier New", Courier, monospace`;
-    ctx.fillStyle = '#111111';
+    ctx.fillStyle = color;
     ctx.textAlign = 'left';
     ctx.fillText(label, left, y);
     ctx.textAlign = 'right';
     ctx.fillText(value, right, y);
-    y += size + 16;
+    y += size + 14;
   };
 
   drawRule('=');
@@ -115,53 +157,80 @@ export function renderReceiptCanvas(data) {
 
   drawRow('PEAK AGENTS:', String(data.peakAgents));
   drawRow('AGENTS FIRED:', String(data.agentsFired));
-  drawRow('FILES DELETED:', '48,291');
+  drawRow('MODELS FIRED:', String(data.modelsFired));
+  drawRow('PEAK CPU TEMP:', `${Math.round(data.peakCpuTemp)}°C`, false, 17, data.peakCpuTemp >= 100 ? '#cc0000' : '#111111');
+  drawRow('MEGA SWARM:', data.megaSwarmTriggered ? 'YES' : 'NO', data.megaSwarmTriggered, 17, data.megaSwarmTriggered ? '#b87600' : '#111111');
   drawRow('FLOOR ROLLS:', String(data.floorRolls));
+  drawRow('FILES DELETED:', '48,291');
   drawRow('UE5.9 FEATURES:', '0 (12 FPS)');
   drawRule('-');
 
   drawRow('45m Secret Tic-Tac-Toe', '$412.00', false, 15);
   drawRow('Tibo Emergency Reset', '$0.00', false, 15);
   drawRow('Snow Shader Hallucination', 'INCL.', false, 15);
-  y += 4;
+  if (data.megaSwarmTriggered) {
+    drawRow('ARTIFACT_OUTPUT.BMP (10/10)', '$2,400.00', false, 15, '#b87600');
+  }
+  y += 2;
   drawRule('=');
 
   drawRow('TOTAL BURNED', formatMoney(data.totalBurn), true, 24);
-  y += 18;
+  y += 14;
 
-  // Rubber stamp: BASICALLY A VIRUS
+  // Bold angled rubber-stamp rank
   ctx.save();
-  ctx.translate(center, y + 26);
-  ctx.rotate(-0.045);
-  ctx.strokeStyle = '#cc0000';
+  ctx.translate(center, y + 32);
+  ctx.rotate(-0.055);
+  const stampW = 408;
+  const stampH = 62;
+  ctx.fillStyle = rank.fill;
+  ctx.fillRect(-stampW / 2, -stampH / 2, stampW, stampH);
+  ctx.strokeStyle = rank.color;
   ctx.lineWidth = 5;
-  ctx.strokeRect(-165, -28, 330, 56);
-  ctx.fillStyle = '#cc0000';
+  ctx.strokeRect(-stampW / 2, -stampH / 2, stampW, stampH);
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-stampW / 2 + 6, -stampH / 2 + 6, stampW - 12, stampH - 12);
+  ctx.fillStyle = rank.color;
   ctx.textAlign = 'center';
-  ctx.font = 'bold 26px "Courier New", Courier, monospace';
-  ctx.fillText('BASICALLY A VIRUS', 0, 9);
+  const fontSize = rank.label.length > 22 ? 22 : 25;
+  ctx.font = `bold ${fontSize}px "Courier New", Courier, monospace`;
+  ctx.fillText(rank.label, 0, 8);
   ctx.restore();
-  y += 96;
+  y += 90;
+
+  // Secondary verdict line
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#cc0000';
+  ctx.font = 'bold 17px "Courier New", Courier, monospace';
+  ctx.fillText('VERDICT: "BASICALLY A VIRUS"', center, y);
+  y += 26;
+
+  if (data.megaSwarmTriggered) {
+    ctx.fillStyle = '#000080';
+    ctx.font = 'bold 13px "Courier New", Courier, monospace';
+    ctx.fillText('[★ 1024 MEGA SWARM SURVIVOR ★]', center, y);
+    y += 22;
+  }
 
   // Crisp barcode
-  const bxStart = center - 140;
+  const bxStart = center - 150;
   let bx = bxStart;
   let seed = 42;
   ctx.fillStyle = '#111111';
-  while (bx < bxStart + 280) {
+  while (bx < bxStart + 300) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     const barW = 2 + (seed % 5);
     const gapW = 2 + ((seed >> 4) % 4);
-    ctx.fillRect(bx, y, barW, 56);
+    ctx.fillRect(bx, y, barW, 50);
     bx += barW + gapW;
   }
-  y += 82;
+  y += 74;
 
   ctx.fillStyle = '#333333';
   ctx.textAlign = 'center';
   ctx.font = 'bold 13px "Courier New", Courier, monospace';
   ctx.fillText('THANK YOU FOR SENDING EVERYONE TO WAR', center, y);
-  y += 22;
+  y += 20;
   ctx.font = '12px "Courier New", Courier, monospace';
   ctx.fillStyle = '#666666';
   ctx.fillText('SWARM.EXE • WINDOWS 98 PARODY EDITION', center, y);

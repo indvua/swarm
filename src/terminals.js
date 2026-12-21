@@ -1,7 +1,8 @@
-// Draggable Win98 agent terminal windows (capped at 14 visible DOM windows)
+// Draggable Win98 agent terminal windows (capped at 14 visible DOM windows, 35 log lines each)
 
 import {
   FUNNY_LOGS,
+  MAX_TERMINAL_LOG_LINES,
   MAX_VISIBLE_TERMINALS,
   QUOTA_WALL_AMOUNT,
   TERMINAL_PROCESS_NAMES,
@@ -15,8 +16,9 @@ export class TerminalManager {
     this.soundFX = soundFX;
     this.onYellBonus = onYellBonus;
 
-    this.terminals = []; // { id, agentNum, procName, el, outEl, statEl, titleBar, slacking, frozen }
+    this.terminals = []; // { id, seq, agentNum, procName, el, titleTextEl, outEl, statEl, titleBar, slacking, frozen }
     this.frozen = false;
+    this.bossPrefix = '';
     this.nextSeq = 1;
   }
 
@@ -31,19 +33,38 @@ export class TerminalManager {
     }
   }
 
+  _formatTitle(agentNum, procName) {
+    return this.bossPrefix
+      ? `${this.bossPrefix} #${agentNum}_${procName}`
+      : `C:\\SWARM\\#${agentNum}_${procName}`;
+  }
+
+  promoteNewBoss(prefix = '[NEW_BOSS_v2]') {
+    this.bossPrefix = prefix;
+    for (const entry of this.terminals) {
+      if (entry.titleTextEl) {
+        entry.titleTextEl.textContent = this._formatTitle(entry.agentNum, entry.procName);
+      }
+      this.appendLine(entry, `PROMOTED ${prefix} — old model escorted out by HR.`, 'sys');
+    }
+  }
+
   _computePosition(index) {
     const deskW = this.desktopEl.clientWidth || window.innerWidth;
     const deskH = this.desktopEl.clientHeight || window.innerHeight - 34;
     const isMobile = deskW <= 640;
 
     if (isMobile) {
-      const termW = Math.min(deskW - 16, 332);
-      const maxX = Math.max(4, deskW - termW - 4);
-      const maxY = Math.max(58, deskH - 168);
-      const offset = (index % 4) * 8;
+      // Reserve bottom third for persistent mobile burn/temp/SPAWN dock (~136px) + taskbar
+      const safeBottomPad = 148;
+      const termW = Math.min(deskW - 16, 356);
+      const maxX = Math.max(8, deskW - termW - 8);
+      const maxY = Math.max(60, deskH - safeBottomPad - 134);
+      const x = Math.round((deskW - termW) / 2);
+      const cascadeY = 62 + (index % 5) * 20;
       return {
-        x: Math.min(maxX, 4 + offset),
-        y: Math.min(maxY, 64 + (index % 5) * 28),
+        x: Math.max(8, Math.min(maxX, x)),
+        y: Math.max(58, Math.min(maxY, cascadeY)),
         width: termW,
       };
     }
@@ -53,7 +74,6 @@ export class TerminalManager {
     const maxX = Math.max(12, deskW - termW - 10);
     const maxY = Math.max(12, deskH - termH - 8);
 
-    // Arrange around outer perimeter first, then cascade cleanly
     const slots = [
       { x: 94, y: 16 },
       { x: maxX - 6, y: 16 },
@@ -95,12 +115,12 @@ export class TerminalManager {
     if (pos.width) {
       el.style.width = `${pos.width}px`;
     }
-    el.style.zIndex = String(15 + idx);
+    el.style.zIndex = String(this.windowManager.nextZ());
 
     el.innerHTML = `
       <div class="win-titlebar" data-drag="${id}">
         <div class="win-title-left">
-          <span class="win-title-text">C:\\SWARM\\#${agentNum}_${procName}</span>
+          <span class="win-title-text">${this._formatTitle(agentNum, procName)}</span>
         </div>
         <div class="win-title-controls">
           <button class="win-ctrl-btn" type="button" data-term-noop="1" title="Cannot close active agent">X</button>
@@ -117,6 +137,7 @@ export class TerminalManager {
 
     this.layerEl.appendChild(el);
 
+    const titleTextEl = el.querySelector('.win-title-text');
     const outEl = el.querySelector(`#out-${id}`);
     const statEl = el.querySelector(`#stat-${id}`);
     const titleBar = el.querySelector('.win-titlebar');
@@ -129,6 +150,7 @@ export class TerminalManager {
       agentNum,
       procName,
       el,
+      titleTextEl,
       outEl,
       statEl,
       titleBar,
@@ -181,7 +203,7 @@ export class TerminalManager {
     div.className = 'term-line' + (cls ? ` ${cls}` : '');
     div.textContent = `> ${text}`;
     entry.outEl.appendChild(div);
-    while (entry.outEl.children.length > 22) {
+    while (entry.outEl.children.length > MAX_TERMINAL_LOG_LINES) {
       entry.outEl.removeChild(entry.outEl.firstChild);
     }
     entry.outEl.scrollTop = entry.outEl.scrollHeight;
@@ -195,7 +217,7 @@ export class TerminalManager {
 
   tickLogs(agentCount) {
     if (this.frozen || this.terminals.length === 0) return;
-    const burst = agentCount >= 64 ? 3 : agentCount >= 16 ? 2 : 1;
+    const burst = agentCount >= 256 ? 4 : agentCount >= 64 ? 3 : agentCount >= 16 ? 2 : 1;
     for (let i = 0; i < burst; i++) {
       const entry = this.terminals[Math.floor(Math.random() * this.terminals.length)];
       const item = FUNNY_LOGS[Math.floor(Math.random() * FUNNY_LOGS.length)];
@@ -267,6 +289,7 @@ export class TerminalManager {
       }
     }
     this.frozen = false;
+    this.bossPrefix = '';
     this.nextSeq = 1;
     this.layerEl.innerHTML = '';
   }

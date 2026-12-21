@@ -557,3 +557,150 @@ export class SnowboardGame {
     }
   }
 }
+
+// Hand-crafted crisp 64x64 pixel-art golden RPG sword & shield icon
+export function drawGoldenArtifactIcon(canvas) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const px = (x, y, w, h, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+
+  // Classic Win98 velvet-indigo museum backdrop (matte, zero glow)
+  px(0, 0, 64, 64, '#1a1a3a');
+  // Subtle checkerboard border frame
+  for (let i = 0; i < 64; i += 2) {
+    px(i, 0, 1, 1, '#3a3a6a');
+    px(i + 1, 63, 1, 1, '#3a3a6a');
+  }
+  for (let y = 1; y < 63; y += 2) {
+    px(0, y, 1, 1, '#3a3a6a');
+    px(63, y + 1, 1, 1, '#3a3a6a');
+  }
+
+  // Diagonal Golden RPG Sword (pass 1: dark outline so blade core never gets overwritten)
+  for (let i = 0; i < 35; i++) {
+    const bx = 17 + i;
+    const by = 43 - i;
+    px(bx - 1, by - 2, 4, 5, '#120a02');
+  }
+  // Sharp sword tip outline
+  px(50, 9, 4, 2, '#120a02');
+  px(51, 8, 3, 2, '#120a02');
+
+  // Diagonal Golden RPG Sword (pass 2: gleaming steel/silver blade + golden fuller)
+  for (let i = 0; i < 34; i++) {
+    const bx = 17 + i;
+    const by = 43 - i;
+    px(bx, by - 1, 2, 3, '#c8d6e8');
+    px(bx, by - 1, 2, 1, '#f4f8ff');
+    px(bx + 1, by + 1, 1, 1, '#7f93ad');
+    if (i > 4 && i < 29 && i % 2 === 0) {
+      px(bx + 1, by, 1, 1, '#ffd447');
+    }
+  }
+  px(51, 9, 2, 2, '#ffffff');
+  px(52, 8, 1, 1, '#ffffff');
+
+  // Golden Crossguard
+  for (let g = -6; g <= 6; g++) {
+    px(18 + g, 42 + Math.round(g * 0.7), 3, 3, '#1a0e00');
+  }
+  for (let g = -5; g <= 5; g++) {
+    px(18 + g, 42 + Math.round(g * 0.7), 2, 2, g < 0 ? '#ffe066' : '#c98800');
+  }
+  // Ruby gem in crossguard
+  px(18, 42, 3, 3, '#880018');
+  px(18, 42, 2, 2, '#ff2a4d');
+  px(18, 42, 1, 1, '#ffccd5');
+
+  // Leather grip & golden pommel
+  for (let h = 1; h <= 7; h++) {
+    px(17 - h, 43 + h, 3, 3, '#1a0e00');
+    px(17 - h + 1, 43 + h, 2, 2, h % 2 === 0 ? '#6e3b1e' : '#4a2410');
+  }
+  px(8, 50, 5, 5, '#1a0e00');
+  px(9, 51, 3, 3, '#f7b801');
+  px(9, 51, 2, 1, '#fff1a8');
+
+  // Ornate Heater Shield (centered slightly right for heroic composition)
+  const sx = 24;
+  const sy = 18;
+  const rows = [
+    [0, 26],
+    [0, 26],
+    [0, 26],
+    [0, 26],
+    [0, 26],
+    [0, 26],
+    [0, 26],
+    [0, 26],
+    [1, 24],
+    [1, 24],
+    [1, 24],
+    [2, 22],
+    [2, 22],
+    [3, 20],
+    [3, 20],
+    [4, 18],
+    [5, 16],
+    [5, 16],
+    [6, 14],
+    [7, 12],
+    [8, 10],
+    [9, 8],
+    [10, 6],
+    [11, 4],
+    [12, 2],
+  ];
+
+  // Outer dark border
+  rows.forEach(([ox, w], r) => {
+    px(sx + ox - 2, sy + r - 1, w + 4, 2, '#120a02');
+  });
+  // Golden rim
+  rows.forEach(([ox, w], r) => {
+    px(sx + ox, sy + r, w, 1, r < 6 ? '#ffe066' : r < 15 ? '#e3a008' : '#a86b00');
+  });
+  // Top highlight bevel
+  px(sx + 1, sy, 24, 1, '#fff4b8');
+  px(sx + 1, sy + 1, 2, 8, '#fff4b8');
+  // Royal blue enameled interior field
+  rows.forEach(([ox, w], r) => {
+    if (r >= 3 && r <= 21 && w > 6) {
+      px(sx + ox + 3, sy + r, w - 6, 1, r < 11 ? '#1246a8' : '#0b2c70');
+    }
+  });
+  // Left enamel sheen
+  px(sx + 4, sy + 4, 3, 6, '#3b7cff');
+  px(sx + 5, sy + 5, 2, 3, '#7db2ff');
+  // Golden cross emblem inside shield
+  px(sx + 11, sy + 4, 4, 16, '#ffd447');
+  px(sx + 11, sy + 4, 2, 16, '#fff4b8');
+  px(sx + 14, sy + 4, 1, 16, '#a86b00');
+  px(sx + 5, sy + 10, 16, 4, '#ffd447');
+  px(sx + 5, sy + 10, 16, 2, '#fff4b8');
+  px(sx + 5, sy + 13, 16, 1, '#a86b00');
+  // Center emerald/sapphire jewel boss
+  px(sx + 11, sy + 10, 4, 4, '#120a02');
+  px(sx + 12, sy + 11, 2, 2, '#00e5ff');
+  px(sx + 12, sy + 11, 1, 1, '#ffffff');
+  // Bottom rivets
+  px(sx + 3, sy + 3, 1, 1, '#fff4b8');
+  px(sx + 22, sy + 3, 1, 1, '#a86b00');
+
+  // Crisp pixel sparkles (no blur)
+  const drawSparkle = (cx, cy, color = '#fff4b8') => {
+    px(cx, cy - 2, 1, 5, color);
+    px(cx - 2, cy, 5, 1, color);
+    px(cx, cy, 1, 1, '#ffffff');
+  };
+  drawSparkle(12, 13, '#ffe066');
+  drawSparkle(54, 48, '#ffd447');
+  px(17, 23, 1, 1, '#ffffff');
+  px(55, 22, 1, 1, '#ffffff');
+  px(48, 55, 1, 1, '#7db2ff');
+}
+

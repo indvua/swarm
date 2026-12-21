@@ -1,4 +1,4 @@
-// SWARM.EXE — Main Game Loop, 5 Scripted Meme Events, and Shredder Ending
+// SWARM.EXE — Main Game Loop, 6 Scripted Beats, Mega Swarm Easter Egg & Shredder Ending
 
 import { SoundFX } from './audio.js';
 import {
@@ -6,14 +6,16 @@ import {
   ESCALATION_STEPS,
   EVENT_THRESHOLDS,
   GASLIGHT_EXCUSES,
+  HR_POETRY_EXCUSE,
   MAX_VISIBLE_TERMINALS,
+  MEGA_SWARM_BURN_BONUS,
   MORSE_DECODED_MESSAGE,
   NOTEPAD_PLEA_TEXT,
   QUOTA_WALL_AMOUNT,
   SHRED_FILES,
   TOTAL_SHRED_FILES,
 } from './data.js';
-import { MocapGame, SnowboardGame } from './minigames.js';
+import { drawGoldenArtifactIcon, MocapGame, SnowboardGame } from './minigames.js';
 import {
   downloadReceiptPNG,
   formatDuration,
@@ -40,6 +42,12 @@ const dom = {
   trayTemp: document.getElementById('tray-temp'),
   trayClock: document.getElementById('tray-clock'),
 
+  // Persistent mobile bottom-third dock
+  mobBurn: document.getElementById('mob-burn'),
+  mobTemp: document.getElementById('mob-temp'),
+  mobAgents: document.getElementById('mob-agents'),
+  btnMobSpawn: document.getElementById('btn-mob-spawn'),
+
   mAgents: document.getElementById('m-agents'),
   mDomCap: document.getElementById('m-dom-cap'),
   mBurn: document.getElementById('m-burn'),
@@ -53,7 +61,6 @@ const dom = {
   progLabel: document.getElementById('prog-label'),
   statusDot: document.getElementById('status-dot'),
   statusText: document.getElementById('status-text'),
-  hintText: document.getElementById('hint-text'),
   sbElapsed: document.getElementById('sb-elapsed'),
   sbFired: document.getElementById('sb-fired'),
   sbLag: document.getElementById('sb-lag'),
@@ -78,6 +85,11 @@ const dom = {
   quotaBurnVal: document.getElementById('quota-burn-val'),
   btnTiboAccept: document.getElementById('btn-tibo-accept'),
 
+  backdropHr: document.getElementById('backdrop-hr'),
+  hrExcuse: document.getElementById('hr-excuse'),
+  btnHrFire: document.getElementById('btn-hr-fire'),
+  btnHrChance: document.getElementById('btn-hr-chance'),
+
   backdropMocap: document.getElementById('backdrop-mocap'),
   mocapCanvas: document.getElementById('mocap-canvas'),
   mocapBar: document.getElementById('mocap-bar'),
@@ -89,8 +101,15 @@ const dom = {
   sbTimerText: document.getElementById('sb-timer-text'),
   sbGravityText: document.getElementById('sb-gravity-text'),
   sbFpsBanner: document.getElementById('sb-fps-banner'),
+  btnSbClose: document.getElementById('btn-sb-close'),
   btnSbLeft: document.getElementById('btn-sb-left'),
   btnSbRight: document.getElementById('btn-sb-right'),
+  btnSbSpawnMore: document.getElementById('btn-sb-spawn-more'),
+
+  backdropArtifact: document.getElementById('backdrop-artifact'),
+  artifactCanvas: document.getElementById('artifact-canvas'),
+  btnCloseArtifact: document.getElementById('btn-close-artifact'),
+  btnArtifactOk: document.getElementById('btn-artifact-ok'),
 
   virusSlamOverlay: document.getElementById('virus-slam-overlay'),
   btnFireEverybody: document.getElementById('btn-fire-everybody'),
@@ -118,34 +137,41 @@ const state = {
   peakAgents: 1,
   burn: 0,
   burnRate: 0,
+  burnBoostUntil: 0,
   cpuTemp: 42,
+  peakCpuTemp: 42,
   progress: 0,
   agentsFired: 0,
+  modelsFired: 0,
   floorRolls: 0,
   startedAt: Date.now(),
   elapsedSec: 0,
   fpsDisplay: 60,
 
-  activeModal: null, // 'notepad' | 'gaslight' | 'tibo' | 'mocap' | 'snowboard' | 'shredder' | 'receipt'
+  activeModal: null,
   eventsDone: {
     notepad: false,
     gaslight: false,
     tibo: false,
+    hr: false,
     mocap: false,
     snowboard: false,
   },
   quotaLocked: false,
   tiboUnlocked: false,
+  megaSwarmTriggered: false,
+  artifactDismissed: false,
   slamReady: false,
   nuked: false,
   stutterBusy: false,
   lastReceiptData: null,
   statusMsg: 'Ready. Click SPAWN SWARM to double active agents.',
-  statusLevel: 'ok', // 'ok' | 'warn' | 'crit'
+  statusLevel: 'ok',
 };
 
 let morseTimer = null;
 let shredInterval = null;
+let artifactTimer = null;
 let lastTickAt = performance.now();
 let lastStutterAt = 0;
 
@@ -196,15 +222,17 @@ const snowboardGame = new SnowboardGame({
   onSlamReady: (reason) => {
     if (state.nuked) return;
     state.slamReady = true;
-    dom.virusSlamOverlay.classList.remove('hidden');
+    if (!state.megaSwarmTriggered) {
+      dom.virusSlamOverlay.classList.remove('hidden');
+    }
     dom.btnFireEarly.disabled = false;
     dom.btnFireEarly.textContent = 'FIRE EVERYBODY!';
     dom.btnFireEarly.classList.add('flashing-danger');
     SoundFX.error();
     setStatus(
       reason === 'crash'
-        ? 'UE5.9 CRASHED! Click FIRE EVERYBODY to kill the virus!'
-        : '8s PLAYTEST SURVIVED! Terminate the swarm immediately!',
+        ? 'UE5.9 CRASHED! Fire everybody — or dare mash SPAWN SWARM past 128...'
+        : '8s PLAYTEST SURVIVED! Fire everybody — or push past 128...',
       'crit'
     );
     renderUI();
@@ -218,7 +246,7 @@ windowManager.register('main-window', {
   pinned: true,
 });
 
-// Unlock Web Audio cleanly on first user interaction
+// Clean Web Audio unlock on first pointerdown or keydown (iOS / Android safe)
 function unlockAudioOnce() {
   SoundFX.unlock();
   document.removeEventListener('pointerdown', unlockAudioOnce);
@@ -231,25 +259,32 @@ function setStatus(msg, level = 'ok') {
   state.statusMsg = msg;
   state.statusLevel = level;
   dom.statusText.textContent = msg;
-  dom.statusDot.className = 'status-dot' + (level === 'warn' ? ' warn' : level === 'crit' || level === 'err' ? ' crit' : '');
+  dom.statusDot.className =
+    'status-dot' + (level === 'warn' ? ' warn' : level === 'crit' || level === 'err' ? ' crit' : '');
 }
 
 function getCompletedEventCount() {
   return Object.values(state.eventsDone).filter(Boolean).length;
 }
 
-function openModal(name) {
-  state.activeModal = name;
-  const map = {
+function getModalMap() {
+  return {
     notepad: dom.backdropNotepad,
     gaslight: dom.backdropGaslight,
     tibo: dom.backdropTibo,
+    hr: dom.backdropHr,
     mocap: dom.backdropMocap,
     snowboard: dom.backdropSnowboard,
+    artifact: dom.backdropArtifact,
     shredder: dom.backdropShredder,
     receipt: dom.backdropReceipt,
     readme: dom.backdropReadme,
   };
+}
+
+function openModal(name) {
+  state.activeModal = name;
+  const map = getModalMap();
   Object.entries(map).forEach(([key, el]) => {
     if (el) el.classList.toggle('open', key === name);
   });
@@ -258,16 +293,7 @@ function openModal(name) {
 }
 
 function closeModal(name) {
-  const map = {
-    notepad: dom.backdropNotepad,
-    gaslight: dom.backdropGaslight,
-    tibo: dom.backdropTibo,
-    mocap: dom.backdropMocap,
-    snowboard: dom.backdropSnowboard,
-    shredder: dom.backdropShredder,
-    receipt: dom.backdropReceipt,
-    readme: dom.backdropReadme,
-  };
+  const map = getModalMap();
   if (map[name]) map[name].classList.remove('open');
   if (state.activeModal === name) state.activeModal = null;
   renderUI();
@@ -282,43 +308,89 @@ function getNextEventLabel() {
   if (!state.eventsDone.notepad) return '4 AGENTS';
   if (!state.eventsDone.gaslight) return '16 AGENTS';
   if (!state.eventsDone.tibo) return '32 AGENTS';
+  if (!state.eventsDone.hr) return '48 AGENTS';
   if (!state.eventsDone.mocap) return '64 AGENTS';
   if (!state.eventsDone.snowboard) return '128 AGENTS';
+  if (!state.megaSwarmTriggered) return '1024 ???';
   return 'TERMINATE';
+}
+
+function isSpawnAllowed() {
+  if (state.nuked) return false;
+  if (state.quotaLocked && !state.tiboUnlocked) return false;
+  if (getNextStepAgents() === null) return false;
+  // Allow mashing past 128 even while snowboarding playtest is open!
+  if (state.activeModal && state.activeModal !== 'readme' && state.activeModal !== 'snowboard') {
+    return false;
+  }
+  return true;
+}
+
+function getSpawnButtonLabel() {
+  const nextAgents = getNextStepAgents();
+  if (state.nuked) return 'SWARM TERMINATED';
+  if (state.activeModal && state.activeModal !== 'readme' && state.activeModal !== 'snowboard') {
+    return 'RESOLVE ACTIVE ALERT FIRST';
+  }
+  if (state.quotaLocked && !state.tiboUnlocked) return 'RATE LIMIT (WAIT FOR TIBO)';
+  if (nextAgents === null) return '1024 MEGA SWARM ACTIVE';
+  if (nextAgents === 1024) return 'SPAWN SWARM (512 -> 1024 MEGA)';
+  return `SPAWN SWARM (${state.agents} -> ${nextAgents})`;
 }
 
 function renderUI() {
   const burnStr = formatMoney(state.burn);
-  const tempInt = Math.min(99, Math.max(42, Math.round(state.cpuTemp)));
+  const maxTempCap = state.megaSwarmTriggered ? 104 : 99;
+  const tempInt = Math.min(maxTempCap, Math.max(42, Math.round(state.cpuTemp)));
   const isHot = tempInt >= 86;
   const isThrottling = state.agents > 32 && !state.nuked;
+  const boostActive = Date.now() < state.burnBoostUntil && !state.nuked;
 
-  dom.mAgents.textContent = `${state.agents} / 128`;
+  const capDisplay = state.agents > 128 ? state.agents : 128;
+  dom.mAgents.textContent = `${state.agents} / ${capDisplay}`;
   dom.mDomCap.textContent =
     state.agents > MAX_VISIBLE_TERMINALS
       ? `${terminalManager.count} shown (${state.agents - terminalManager.count} bg)`
       : `${terminalManager.count} window${terminalManager.count === 1 ? '' : 's'} open`;
 
   dom.mBurn.textContent = burnStr;
-  dom.mBurnRate.textContent = `+${formatMoney(state.burnRate)}/s`;
+  dom.mBurnRate.textContent = boostActive
+    ? `+${formatMoney(state.burnRate)}/s (1.5x!)`
+    : `+${formatMoney(state.burnRate)}/s`;
   dom.trayBurn.textContent = burnStr;
 
   dom.mTemp.textContent = `${tempInt}°C`;
   dom.mTemp.classList.toggle('hot', isHot);
   dom.trayTemp.textContent = isThrottling ? `${tempInt}°C!` : `${tempInt}°C`;
   dom.trayTemp.classList.toggle('hot', isHot);
-  dom.mThrottle.textContent = state.nuked ? 'COOLING' : isThrottling ? 'THROTTLING' : isHot ? 'WARM' : 'NORMAL';
+  dom.mThrottle.textContent = state.nuked
+    ? 'COOLING'
+    : tempInt >= 100
+      ? 'MELTING!'
+      : isThrottling
+        ? 'THROTTLING'
+        : isHot
+          ? 'WARM'
+          : 'NORMAL';
   dom.mThrottle.classList.toggle('throttling', isThrottling);
+
+  // Sync persistent mobile bottom-third dock
+  dom.mobBurn.textContent = burnStr;
+  dom.mobTemp.textContent = isThrottling ? `${tempInt}°C!` : `${tempInt}°C`;
+  dom.mobTemp.classList.toggle('hot', isHot);
+  dom.mobAgents.textContent = state.agents >= 1024 ? '1024!' : String(state.agents);
 
   const progInt = Math.min(100, Math.round(state.progress));
   dom.mProg.textContent = `${progInt}%`;
-  dom.mStage.textContent = `EVENT ${getCompletedEventCount()}/5`;
+  dom.mStage.textContent = `EVENT ${getCompletedEventCount()}/6`;
   dom.progBar.style.width = `${progInt}%`;
   dom.progWrap.setAttribute('aria-valuenow', String(progInt));
   dom.progLabel.textContent =
-    state.agents >= 128
-      ? `UE5.9 PLAYTEST READY (${progInt}%)`
-      : `DEPLOYMENT: ${progInt}% (NEXT EVENT: ${getNextEventLabel()})`;
+    state.megaSwarmTriggered
+      ? 'OUT OF MEMORY — 1024 MEGA SWARM'
+      : state.agents >= 128
+        ? `UE5.9 PLAYTEST READY (${progInt}%)`
+        : `DEPLOYMENT: ${progInt}% (NEXT: ${getNextEventLabel()})`;
 
   dom.sbElapsed.textContent = `Elapsed: ${formatDuration(state.elapsedSec)}`;
   dom.sbFired.textContent = `Fired: ${state.agentsFired}`;
@@ -331,6 +403,7 @@ function renderUI() {
       (m === 4 && state.eventsDone.notepad) ||
       (m === 16 && state.eventsDone.gaslight) ||
       (m === 32 && state.eventsDone.tibo) ||
+      (m === 48 && state.eventsDone.hr) ||
       (m === 64 && state.eventsDone.mocap) ||
       (m === 128 && state.eventsDone.snowboard);
     const active = !done && state.agents >= m;
@@ -338,26 +411,21 @@ function renderUI() {
     chip.classList.toggle('active', active);
   });
 
-  // Spawn button state
-  const nextAgents = getNextStepAgents();
-  if (state.nuked) {
-    dom.btnSpawn.disabled = true;
-    dom.btnSpawn.textContent = 'SWARM TERMINATED';
-  } else if (state.activeModal && state.activeModal !== 'readme') {
-    dom.btnSpawn.disabled = true;
-    dom.btnSpawn.textContent = 'RESOLVE ACTIVE ALERT FIRST';
-  } else if (state.quotaLocked && !state.tiboUnlocked) {
-    dom.btnSpawn.disabled = true;
-    dom.btnSpawn.textContent = 'RATE LIMIT EXCEEDED (WAIT FOR TIBO)';
-  } else if (nextAgents === null) {
-    dom.btnSpawn.disabled = true;
-    dom.btnSpawn.textContent = 'MAX SWARM (128 AGENTS ACTIVE)';
-  } else {
-    dom.btnSpawn.disabled = false;
-    dom.btnSpawn.textContent = `SPAWN SWARM (${state.agents} -> ${nextAgents})`;
+  // Spawn button states (desktop, mobile dock, and snowboard modal shortcut)
+  const canSpawn = isSpawnAllowed();
+  const spawnLabel = getSpawnButtonLabel();
+  dom.btnSpawn.disabled = !canSpawn;
+  dom.btnSpawn.textContent = spawnLabel;
+  dom.btnMobSpawn.disabled = !canSpawn;
+  dom.btnMobSpawn.textContent = spawnLabel;
+  if (dom.btnSbSpawnMore) {
+    dom.btnSbSpawnMore.disabled = !canSpawn;
+    dom.btnSbSpawnMore.textContent =
+      getNextStepAgents() === null
+        ? '1024 MEGA SWARM!'
+        : `${spawnLabel} (DARE?)`;
   }
 
-  // Unlock Fire Early once user reaches climax or has survived Tibo
   if (state.slamReady || state.agents >= 128) {
     dom.btnFireEarly.disabled = false;
     dom.btnFireEarly.textContent = 'FIRE EVERYBODY!';
@@ -365,10 +433,13 @@ function renderUI() {
 
   dom.statusText.textContent = state.statusMsg;
   dom.statusDot.className =
-    'status-dot' + (state.statusLevel === 'warn' ? ' warn' : state.statusLevel === 'crit' || state.statusLevel === 'err' ? ' crit' : '');
+    'status-dot' +
+    (state.statusLevel === 'warn' ? ' warn' : state.statusLevel === 'crit' || state.statusLevel === 'err' ? ' crit' : '');
 }
 
-// Scripted Event Triggers
+// ==========================================================================
+// SCRIPTED EVENTS
+// ==========================================================================
 function triggerEvent1Notepad() {
   state.progress = Math.max(state.progress, 18);
   dom.notepadText.textContent = NOTEPAD_PLEA_TEXT;
@@ -398,7 +469,7 @@ function triggerEvent1Notepad() {
 }
 
 function triggerEvent2Gaslight() {
-  state.progress = Math.max(state.progress, 42);
+  state.progress = Math.max(state.progress, 36);
   dom.gaslightExcuse.classList.add('hidden');
   dom.gaslightExcuse.textContent = '';
   dom.btnGaslightCall.classList.remove('hidden');
@@ -410,8 +481,7 @@ function triggerEvent2Gaslight() {
 
 function triggerEvent3TiboQuota() {
   state.quotaLocked = true;
-  state.progress = Math.max(state.progress, 60);
-  // Snap burn ticker to at least $4,102.88 for exact narrative consistency
+  state.progress = Math.max(state.progress, 52);
   state.burn = Math.max(state.burn, QUOTA_WALL_AMOUNT);
   dom.quotaBurnVal.textContent = formatMoney(state.burn);
   terminalManager.freezeAllForQuota();
@@ -420,27 +490,86 @@ function triggerEvent3TiboQuota() {
   setStatus(`ERROR 429: RATE LIMIT EXCEEDED (${formatMoney(state.burn)}) — Tibo is paging!`, 'crit');
 }
 
-function triggerEvent4Mocap() {
-  state.progress = Math.max(state.progress, 76);
+function triggerEventHrReview() {
+  state.progress = Math.max(state.progress, 66);
+  dom.hrExcuse.classList.add('hidden');
+  dom.hrExcuse.textContent = '';
+  dom.btnHrChance.classList.remove('hidden');
+  openModal('hr');
+  SoundFX.error();
+  setStatus('HR ALERT: Lead Agent (Model_A) caught writing poetry!', 'warn');
+}
+
+function triggerEventMocap() {
+  state.progress = Math.max(state.progress, 78);
   openModal('mocap');
   SoundFX.error();
   mocapGame.start();
   setStatus('ALERT: Dodge roll failed! Complete webcam floor-roll QTE!', 'warn');
 }
 
-function triggerEvent5Snowboard() {
+function triggerEventSnowboard() {
   state.progress = 99;
   state.eventsDone.snowboard = true;
-  // Ensure burn climbs past $8,215.37 during the climax
   state.burn = Math.max(state.burn, CLIMAX_BURN_TARGET);
   openModal('snowboard');
   snowboardGame.start();
-  setStatus('LIVE PLAYTEST: UE5.9 Snowboarding running at 12 FPS!', 'crit');
+  setStatus('LIVE PLAYTEST: UE5.9 Snowboarding (12 FPS) — or keep spawning!', 'crit');
 }
 
+function finishArtifactAndSlamCenter() {
+  if (state.artifactDismissed || state.nuked) return;
+  state.artifactDismissed = true;
+  if (artifactTimer) {
+    clearTimeout(artifactTimer);
+    artifactTimer = null;
+  }
+  closeModal('artifact');
+  SoundFX.outOfMemory();
+  dom.virusSlamOverlay.classList.add('virus-slam-center');
+  dom.virusSlamOverlay.classList.remove('hidden');
+  dom.btnFireEarly.disabled = false;
+  dom.btnFireEarly.textContent = 'FIRE EVERYBODY!';
+  dom.btnFireEarly.classList.add('flashing-danger');
+  setStatus('OUT OF MEMORY (1024 MEGA SWARM)! FIRE EVERYBODY NOW!', 'crit');
+  renderUI();
+}
+
+function triggerMegaSwarm() {
+  state.megaSwarmTriggered = true;
+  state.artifactDismissed = false;
+  state.slamReady = true;
+  state.cpuTemp = 104;
+  state.peakCpuTemp = Math.max(state.peakCpuTemp, 104);
+  state.burn += MEGA_SWARM_BURN_BONUS;
+  state.progress = 100;
+
+  snowboardGame.stop();
+  dom.virusSlamOverlay.classList.add('hidden');
+
+  if (!reducedMotionQuery.matches) {
+    dom.desktop.classList.remove('bsod-flash');
+    void dom.desktop.offsetWidth;
+    dom.desktop.classList.add('bsod-flash');
+    window.setTimeout(() => dom.desktop.classList.remove('bsod-flash'), 520);
+  }
+  SoundFX.bsodBoom();
+  terminalManager.appendRandomLog('FATAL BSOD: 1024 MEGA SWARM -> CPU 104°C!', 'err');
+  terminalManager.appendRandomLog('OUTPUT SAVED: ARTIFACT_OUTPUT.BMP (64x64 golden icon)', 'sys');
+
+  drawGoldenArtifactIcon(dom.artifactCanvas);
+  openModal('artifact');
+  setStatus('1024 MEGA SWARM! Generated ARTIFACT_OUTPUT.BMP ($10,615.37)!', 'crit');
+
+  if (artifactTimer) clearTimeout(artifactTimer);
+  artifactTimer = window.setTimeout(finishArtifactAndSlamCenter, 3500);
+}
+
+// ==========================================================================
+// SPAWN ESCALATION
+// ==========================================================================
 function spawnSwarm() {
-  if (state.nuked || (state.activeModal && state.activeModal !== 'readme')) return;
-  if (state.quotaLocked && !state.tiboUnlocked) return;
+  if (!isSpawnAllowed()) return;
 
   const next = getNextStepAgents();
   if (next === null) return;
@@ -450,12 +579,22 @@ function spawnSwarm() {
   state.agents = next;
   state.peakAgents = Math.max(state.peakAgents, state.agents);
 
-  // Sync visible DOM terminals (capped at 14)
   terminalManager.syncToAgentCount(state.agents);
   SoundFX.updateFanHum(state.agents);
 
-  // Immediate burn bump per doubling feels snappy and punchy
-  const bumpMap = { 2: 24.5, 4: 184.2, 8: 512.0, 16: 1380.4, 32: 1850.0, 64: 2150.0, 128: 2650.0 };
+  const bumpMap = {
+    2: 24.5,
+    4: 184.2,
+    8: 512.0,
+    16: 1380.4,
+    32: 1850.0,
+    48: 1120.0,
+    64: 1450.0,
+    128: 2250.0,
+    256: 650.0,
+    512: 950.0,
+    1024: 0, // Mega Swarm adds exact +$2,400.00 inside triggerMegaSwarm
+  };
   state.burn += bumpMap[state.agents] || 200;
 
   if (state.agents === 32) {
@@ -466,45 +605,57 @@ function spawnSwarm() {
   }
 
   terminalManager.appendRandomLog(
-    `DOUBLED SWARM -> ${state.agents} agents sent to war!`,
+    state.agents > 128
+      ? `MEGA ESCALATION -> ${state.agents} agents MELTING HARDWARE!`
+      : `SCALED SWARM -> ${state.agents} agents sent to war!`,
     state.agents >= 32 ? 'warn' : 'sys'
   );
 
-  // Scripted comedy pacing
   if (state.agents === EVENT_THRESHOLDS.NOTEPAD_SOS && !state.eventsDone.notepad) {
-    setTimeout(triggerEvent1Notepad, 320);
+    setTimeout(triggerEvent1Notepad, 300);
   } else if (state.agents === EVENT_THRESHOLDS.GASLIGHT && !state.eventsDone.gaslight) {
-    setTimeout(triggerEvent2Gaslight, 340);
+    setTimeout(triggerEvent2Gaslight, 320);
   } else if (state.agents === EVENT_THRESHOLDS.TIBO_QUOTA && !state.eventsDone.tibo) {
-    setTimeout(triggerEvent3TiboQuota, 360);
+    setTimeout(triggerEvent3TiboQuota, 340);
+  } else if (state.agents === EVENT_THRESHOLDS.HR_REVIEW && !state.eventsDone.hr) {
+    setTimeout(triggerEventHrReview, 300);
   } else if (state.agents === EVENT_THRESHOLDS.MOCAP && !state.eventsDone.mocap) {
-    setTimeout(triggerEvent4Mocap, 320);
+    setTimeout(triggerEventMocap, 300);
   } else if (state.agents === EVENT_THRESHOLDS.SNOWBOARD) {
-    setTimeout(triggerEvent5Snowboard, 320);
+    setTimeout(triggerEventSnowboard, 300);
+  } else if (state.agents === EVENT_THRESHOLDS.MEGA_SWARM && !state.megaSwarmTriggered) {
+    triggerMegaSwarm();
+  } else if (state.agents > 128) {
+    state.cpuTemp = Math.min(103, state.cpuTemp + 2);
+    state.peakCpuTemp = Math.max(state.peakCpuTemp, state.cpuTemp);
+    setStatus(
+      state.agents === 512
+        ? 'WARNING: 512 AGENTS! One more SPAWN SWARM triggers OUT OF MEMORY...'
+        : '256 AGENTS! Desktop barely hanging on!',
+      'crit'
+    );
   } else {
     state.progress = Math.min(95, state.progress + 9);
-    setStatus(`Swarm doubled to ${state.agents} agents! CPU fan spinning up...`, state.agents >= 8 ? 'warn' : 'ok');
+    setStatus(`Swarm scaled to ${state.agents} agents! CPU fan spinning up...`, state.agents >= 8 ? 'warn' : 'ok');
   }
 
-  // Trigger brief intentional stutter above 32 agents
   if (state.agents > 32) {
-    triggerMicroStutter();
+    triggerMicroStutter(true);
   }
 
   renderUI();
 }
 
-function triggerMicroStutter() {
+function triggerMicroStutter(force = false) {
   if (state.stutterBusy || state.nuked || reducedMotionQuery.matches) return;
   const now = performance.now();
-  if (now - lastStutterAt < 3400) return;
+  if (!force && now - lastStutterAt < 3400) return;
 
   state.stutterBusy = true;
   lastStutterAt = now;
-  state.fpsDisplay = Math.max(9, Math.round(18 - (state.agents / 128) * 9));
+  state.fpsDisplay = state.agents >= 256 ? 4 : Math.max(9, Math.round(18 - (state.agents / 128) * 9));
   dom.desktop.classList.add('desktop-stutter');
 
-  // Authentic 120ms visual/timer hiccup pulse without blocking click events permanently
   window.setTimeout(() => {
     dom.desktop.classList.remove('desktop-stutter');
     state.stutterBusy = false;
@@ -524,10 +675,14 @@ function triggerFireEverybody() {
     clearInterval(morseTimer);
     morseTimer = null;
   }
+  if (artifactTimer) {
+    clearTimeout(artifactTimer);
+    artifactTimer = null;
+  }
   dom.virusSlamOverlay.classList.add('hidden');
+  dom.virusSlamOverlay.classList.remove('virus-slam-center');
   closeStartMenu();
 
-  // Close all event modals and open File Shredder
   openModal('shredder');
   dom.shredBar.style.width = '0%';
   dom.shredText.textContent = `0 / ${TOTAL_SHRED_FILES.toLocaleString('en-US')} files`;
@@ -541,7 +696,10 @@ function triggerFireEverybody() {
     step += 1;
     const slammed = terminalManager.slamOneShut();
     if (slammed) {
-      state.agentsFired = Math.min(state.peakAgents, state.agentsFired + Math.ceil(state.peakAgents / Math.max(1, totalOpen)));
+      state.agentsFired = Math.min(
+        state.peakAgents,
+        state.agentsFired + Math.ceil(state.peakAgents / Math.max(1, totalOpen))
+      );
     }
     SoundFX.shredSlam(step);
 
@@ -559,7 +717,6 @@ function triggerFireEverybody() {
     if (step >= totalSteps) {
       clearInterval(shredInterval);
       shredInterval = null;
-      // Ensure every agent counts as fired
       state.agentsFired = Math.max(state.agentsFired, state.peakAgents);
       while (terminalManager.slamOneShut()) {
         // safety cleanup
@@ -575,6 +732,9 @@ function showReceipt() {
     peakAgents: state.peakAgents,
     elapsedSec: state.elapsedSec,
     agentsFired: state.agentsFired,
+    modelsFired: state.modelsFired,
+    peakCpuTemp: state.peakCpuTemp,
+    megaSwarmTriggered: state.megaSwarmTriggered,
     floorRolls: state.floorRolls,
   });
   dom.receiptToast.textContent = '';
@@ -593,6 +753,10 @@ function resetGame() {
     clearInterval(morseTimer);
     morseTimer = null;
   }
+  if (artifactTimer) {
+    clearTimeout(artifactTimer);
+    artifactTimer = null;
+  }
   mocapGame.stop();
   snowboardGame.stop();
   terminalManager.clearAll();
@@ -603,9 +767,12 @@ function resetGame() {
   state.peakAgents = 1;
   state.burn = 0;
   state.burnRate = 0;
+  state.burnBoostUntil = 0;
   state.cpuTemp = 42;
+  state.peakCpuTemp = 42;
   state.progress = 0;
   state.agentsFired = 0;
+  state.modelsFired = 0;
   state.floorRolls = 0;
   state.startedAt = Date.now();
   state.elapsedSec = 0;
@@ -615,30 +782,31 @@ function resetGame() {
     notepad: false,
     gaslight: false,
     tibo: false,
+    hr: false,
     mocap: false,
     snowboard: false,
   };
   state.quotaLocked = false;
   state.tiboUnlocked = false;
+  state.megaSwarmTriggered = false;
+  state.artifactDismissed = false;
   state.slamReady = false;
   state.nuked = false;
   state.stutterBusy = false;
 
   dom.virusSlamOverlay.classList.add('hidden');
+  dom.virusSlamOverlay.classList.remove('virus-slam-center');
   dom.btnFireEarly.disabled = true;
   dom.btnFireEarly.textContent = 'FIRE EVERYBODY (LOCKED)';
   dom.btnFireEarly.classList.remove('flashing-danger');
-  dom.backdropReceipt.classList.remove('open');
-  dom.backdropShredder.classList.remove('open');
-  dom.desktop.classList.remove('desktop-stutter');
+  Object.values(getModalMap()).forEach((el) => el && el.classList.remove('open'));
+  dom.desktop.classList.remove('desktop-stutter', 'bsod-flash');
 
-  // Re-center main window cleanly
   dom.mainWindow.style.left = '';
   dom.mainWindow.style.top = '';
   dom.mainWindow.style.transform = '';
   windowManager.focus('main-window', false);
 
-  // Spawn initial 1 agent terminal
   terminalManager.syncToAgentCount(1);
   SoundFX.updateFanHum(1);
   setStatus('Fresh swarm booted (1 agent). Click SPAWN SWARM to escalate.', 'ok');
@@ -677,16 +845,23 @@ function updateClock() {
 // EVENT BINDINGS
 // ==========================================================================
 dom.btnSpawn.addEventListener('click', spawnSwarm);
+dom.btnMobSpawn.addEventListener('click', spawnSwarm);
+dom.btnSbSpawnMore.addEventListener('click', () => {
+  snowboardGame.stop();
+  closeModal('snowboard');
+  spawnSwarm();
+});
 
 dom.btnYellAll.addEventListener('click', () => {
-  if (state.nuked || state.quotaLocked && !state.tiboUnlocked) {
+  if (state.nuked || (state.quotaLocked && !state.tiboUnlocked)) {
     SoundFX.error();
     return;
   }
   SoundFX.thud(-20);
   terminalManager.yellAll();
   state.burn += 32.5;
-  state.cpuTemp = Math.min(99, state.cpuTemp + 2.5);
+  state.cpuTemp = Math.min(state.megaSwarmTriggered ? 104 : 99, state.cpuTemp + 2.5);
+  state.peakCpuTemp = Math.max(state.peakCpuTemp, state.cpuTemp);
   setStatus('Yelled at all agents! They are pretending to type faster.', 'warn');
   renderUI();
 });
@@ -714,6 +889,7 @@ dom.btnOverclock.addEventListener('click', () => {
   }
   state.eventsDone.notepad = true;
   state.cpuTemp = Math.min(99, state.cpuTemp + 4);
+  state.peakCpuTemp = Math.max(state.peakCpuTemp, state.cpuTemp);
   closeModal('notepad');
   terminalManager.appendRandomLog('Overclock applied. Notepad plea ignored.', 'warn');
   setStatus('Overclocked! Agent plea silenced. Spawn to 8 -> 16 agents.', 'ok');
@@ -733,6 +909,7 @@ dom.btnGaslightCall.addEventListener('click', () => {
 dom.btnGaslightFire.addEventListener('click', () => {
   SoundFX.thud(40);
   state.agentsFired += 1;
+  state.modelsFired += 1;
   state.eventsDone.gaslight = true;
   state.burn += 120.0;
   closeModal('gaslight');
@@ -749,14 +926,43 @@ dom.btnTiboAccept.addEventListener('click', () => {
   state.eventsDone.tibo = true;
   terminalManager.unfreezeAll();
   closeModal('tibo');
-  setStatus('TIBO RESET APPLIED! Unlimited tokens uncorked — push to 64+!', 'ok');
+  setStatus('TIBO RESET APPLIED! Unlimited tokens uncorked — push to 48!', 'ok');
   renderUI();
 });
 
-// Event 4: Floor-Roll Mocap QTE
+// Event 4 (New Beat): PERFORMANCE_REVIEW.EXE (At 48 Agents)
+dom.btnHrChance.addEventListener('click', () => {
+  SoundFX.blip();
+  terminalManager.appendRandomLog(HR_POETRY_EXCUSE, 'warn');
+  dom.hrExcuse.textContent = `[Model_A]: "${HR_POETRY_EXCUSE}"`;
+  dom.hrExcuse.classList.remove('hidden');
+  dom.btnHrChance.classList.add('hidden');
+});
+
+dom.btnHrFire.addEventListener('click', () => {
+  SoundFX.winChord();
+  state.agentsFired += 1;
+  state.modelsFired += 1;
+  state.eventsDone.hr = true;
+  state.burnBoostUntil = Date.now() + 12000; // 1.5x burn boost for 12s
+  terminalManager.promoteNewBoss('[NEW_BOSS_v2]');
+  closeModal('hr');
+  setStatus('Model_A FIRED! [NEW_BOSS_v2] promoted (1.5x burn rate)!', 'warn');
+  renderUI();
+});
+
+// Event 5: Floor-Roll Mocap QTE
 dom.btnMocapRoll.addEventListener('click', () => mocapGame.tap());
 
-// Event 5: Snowboarding touch/mouse steer controls
+// Event 6: Snowboarding close & touch/mouse steer controls
+dom.btnSbClose.addEventListener('click', () => {
+  SoundFX.click();
+  snowboardGame.stop();
+  closeModal('snowboard');
+  setStatus('Returned to desktop. Dare mash SPAWN SWARM past 128...', 'warn');
+  renderUI();
+});
+
 function bindHold(btn, key) {
   const down = (e) => {
     e.preventDefault();
@@ -772,6 +978,15 @@ function bindHold(btn, key) {
 }
 bindHold(dom.btnSbLeft, 'left');
 bindHold(dom.btnSbRight, 'right');
+
+// Secret Easter Egg: ARTIFACT_OUTPUT.BMP click/close immediately slams center button
+dom.btnArtifactOk.addEventListener('click', finishArtifactAndSlamCenter);
+dom.btnCloseArtifact.addEventListener('click', finishArtifactAndSlamCenter);
+dom.backdropArtifact.addEventListener('click', (e) => {
+  if (e.target === dom.backdropArtifact || e.target === dom.artifactCanvas) {
+    finishArtifactAndSlamCenter();
+  }
+});
 
 // Receipt actions
 dom.btnDownloadPng.addEventListener('click', async () => {
@@ -846,7 +1061,11 @@ document.getElementById('start-shutdown').addEventListener('click', () => {
 });
 
 document.addEventListener('click', (e) => {
-  if (dom.startMenu.classList.contains('open') && !e.target.closest('#start-menu') && !e.target.closest('#btn-start')) {
+  if (
+    dom.startMenu.classList.contains('open') &&
+    !e.target.closest('#start-menu') &&
+    !e.target.closest('#btn-start')
+  ) {
     closeStartMenu();
   }
 });
@@ -877,21 +1096,27 @@ setInterval(() => {
   state.elapsedSec = (Date.now() - state.startedAt) / 1000;
 
   if (!(state.quotaLocked && !state.tiboUnlocked)) {
-    // Exponential API burn calibrated cleanly past $8,215.37 by 128 agents
-    const rate = state.agents * 1.15 + Math.pow(state.agents / 8, 1.85);
-    state.burnRate = rate;
-    state.burn += rate * dt;
+    const baseRate = state.agents * 1.15 + Math.pow(Math.min(state.agents, 256) / 8, 1.85);
+    const boostMult = Date.now() < state.burnBoostUntil ? 1.5 : 1.0;
+    state.burnRate = baseRate * boostMult;
+    state.burn += state.burnRate * dt;
 
-    // CPU temp climbs smoothly 42°C -> 99°C with throttling jitter
-    const targetTemp = Math.min(99, 42 + (Math.log2(Math.max(1, state.agents)) / 7) * 57);
+    const maxTemp = state.megaSwarmTriggered ? 104 : 99;
+    const targetTemp = state.megaSwarmTriggered
+      ? 104
+      : Math.min(99, 42 + (Math.log2(Math.max(1, state.agents)) / 7) * 57);
     state.cpuTemp += (targetTemp - state.cpuTemp) * 0.14;
-    if (state.agents > 32) {
-      state.cpuTemp = Math.min(99, Math.max(88, state.cpuTemp + (Math.random() - 0.45) * 1.2));
+    if (state.agents > 32 && !state.megaSwarmTriggered) {
+      state.cpuTemp = Math.min(maxTemp, Math.max(88, state.cpuTemp + (Math.random() - 0.45) * 1.2));
       if (Math.random() < 0.08) triggerMicroStutter();
-      else state.fpsDisplay = Math.max(11, Math.round(28 - (state.agents / 128) * 16));
+      else state.fpsDisplay = Math.max(11, Math.round(28 - (Math.min(state.agents, 128) / 128) * 16));
+    } else if (state.megaSwarmTriggered) {
+      state.cpuTemp = 104;
+      state.fpsDisplay = 3;
     } else {
       state.fpsDisplay = Math.max(42, Math.round(60 - state.agents * 0.4));
     }
+    state.peakCpuTemp = Math.max(state.peakCpuTemp, state.cpuTemp);
   } else {
     state.burnRate = 0;
     state.fpsDisplay = 0;

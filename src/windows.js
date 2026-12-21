@@ -11,7 +11,7 @@ export class WindowManager {
     this.onSoundClick = onSoundClick;
     this.shouldGhostDrag = shouldGhostDrag;
 
-    this.zCounter = BASE_Z;
+    this.topZ = BASE_Z;
     this.activeId = 'main-window';
     this.registry = new Map(); // id -> { id, title, el, pinned, onFocus }
 
@@ -152,6 +152,11 @@ export class WindowManager {
     this.renderTaskbar();
   }
 
+  nextZ() {
+    this._normalizeZ();
+    return ++this.topZ;
+  }
+
   clearNonPinned() {
     for (const [id, entry] of [...this.registry.entries()]) {
       if (!entry.pinned) {
@@ -159,18 +164,18 @@ export class WindowManager {
       }
     }
     this.activeId = 'main-window';
-    this.zCounter = BASE_Z;
+    this.topZ = BASE_Z;
     this.renderTaskbar();
   }
 
   _normalizeZ() {
-    if (this.zCounter < MAX_Z) return;
+    if (this.topZ < MAX_Z) return;
     const items = [...this.registry.values()]
       .filter((entry) => entry.el && !entry.el.classList.contains('modal-window'))
       .sort((a, b) => (parseInt(a.el.style.zIndex, 10) || BASE_Z) - (parseInt(b.el.style.zIndex, 10) || BASE_Z));
-    this.zCounter = BASE_Z;
+    this.topZ = BASE_Z;
     for (const item of items) {
-      item.el.style.zIndex = String(++this.zCounter);
+      item.el.style.zIndex = String(++this.topZ);
     }
   }
 
@@ -189,7 +194,7 @@ export class WindowManager {
     if (!entry.el.classList.contains('modal-window')) {
       entry.el.classList.remove('hidden');
       this._normalizeZ();
-      entry.el.style.zIndex = String(++this.zCounter);
+      entry.el.style.zIndex = String(++this.topZ);
     }
 
     this.activeId = id;
@@ -207,8 +212,8 @@ export class WindowManager {
       if (!el || el.classList.contains('modal-window')) continue;
 
       if (entry.id === 'main-window' && isMobile) {
-        el.style.left = '4px';
-        el.style.top = '62px';
+        el.style.left = '8px';
+        el.style.top = '58px';
         el.style.transform = 'none';
         continue;
       }
@@ -217,10 +222,11 @@ export class WindowManager {
       const left = parseFloat(el.style.left) || 8;
       const top = parseFloat(el.style.top) || 8;
       const elW = el.offsetWidth || 260;
-      const maxX = Math.max(0, deskW - Math.min(elW, deskW));
-      const maxY = Math.max(0, deskH - 54);
-      el.style.left = `${Math.max(0, Math.min(maxX, left))}px`;
-      el.style.top = `${Math.max(0, Math.min(maxY, top))}px`;
+      const safeBottom = isMobile ? 168 : 54;
+      const maxX = Math.max(isMobile ? 8 : 0, deskW - Math.min(elW, deskW) - (isMobile ? 8 : 0));
+      const maxY = Math.max(isMobile ? 58 : 0, deskH - safeBottom);
+      el.style.left = `${Math.max(isMobile ? 8 : 0, Math.min(maxX, left))}px`;
+      el.style.top = `${Math.max(isMobile ? 58 : 0, Math.min(maxY, top))}px`;
     }
   }
 

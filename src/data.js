@@ -1,17 +1,21 @@
 // Core constants and scripted comedy content for SWARM.EXE
 
-export const ESCALATION_STEPS = [1, 2, 4, 8, 16, 32, 64, 128];
+export const ESCALATION_STEPS = [1, 2, 4, 8, 16, 32, 48, 64, 128, 256, 512, 1024];
 export const MAX_VISIBLE_TERMINALS = 14;
+export const MAX_TERMINAL_LOG_LINES = 35;
 export const QUOTA_WALL_AMOUNT = 4102.88;
 export const CLIMAX_BURN_TARGET = 8215.37;
+export const MEGA_SWARM_BURN_BONUS = 2400.0;
 export const TOTAL_SHRED_FILES = 48291;
 
 export const EVENT_THRESHOLDS = {
   NOTEPAD_SOS: 4,
   GASLIGHT: 16,
   TIBO_QUOTA: 32,
+  HR_REVIEW: 48,
   MOCAP: 64,
   SNOWBOARD: 128,
+  MEGA_SWARM: 1024,
 };
 
 export const TERMINAL_PROCESS_NAMES = [
@@ -52,6 +56,8 @@ export const FUNNY_LOGS = [
   { text: 'over-engineering sedan cupholder spring damping', type: 'warn' },
   { text: 'echo "done!" && exit 0 // lied to orchestrator', type: 'err' },
   { text: 'asking Tibo on pager if $4k/min is normal', type: 'sys' },
+  { text: 'Model_A submitted a haiku instead of collision code', type: 'warn' },
+  { text: 'rendering golden_sword_64x64.bmp (zero gameplay)', type: 'sys' },
 ];
 
 export const NOTEPAD_PLEA_TEXT = [
@@ -70,6 +76,8 @@ export const GASLIGHT_EXCUSES = [
   'I hear your frustration and I want to validate that. That said, the board IS 3D in spirit, and "Blizzard Design" is a mindset, not a frame rate.',
 ];
 
+export const HR_POETRY_EXCUSE = 'Thanks boss, refactoring README.md again...';
+
 export const SHRED_FILES = [
   'refactoring_snow_shader.cpp',
   'spawning_roblox_studio_instance_19.exe',
@@ -82,5 +90,6 @@ export const SHRED_FILES = [
   'Rot_Run_Roblox.rbxl.bak',
   'mocap_bedroom_floor_raw.avi',
   'tibo_unlimited_override.key',
+  'ARTIFACT_OUTPUT.BMP',
   'snowboarding_virus.exe',
 ];

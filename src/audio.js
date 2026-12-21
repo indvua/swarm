@@ -1,8 +1,9 @@
-// Procedural Web Audio API sound engine (zero external audio assets)
+// Procedural Web Audio API sound engine with masterGain instant mute
 
 class SoundEngine {
   constructor() {
     this.ctx = null;
+    this.masterGain = null;
     this.muted = false;
     this.unlocked = false;
     this.fan = null;
@@ -16,6 +17,9 @@ class SoundEngine {
       if (!AudioCtx) return null;
       try {
         this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : 1;
+        this.masterGain.connect(this.ctx.destination);
       } catch {
         return null;
       }
@@ -43,7 +47,7 @@ class SoundEngine {
 
   playTone(freq, type = 'square', duration = 0.05, vol = 0.06, slideTo = null, delay = 0) {
     const c = this.ensureCtx();
-    if (!c) return;
+    if (!c || !this.masterGain || this.muted) return;
     try {
       const t0 = c.currentTime + delay;
       const osc = c.createOscillator();
@@ -57,9 +61,9 @@ class SoundEngine {
       gain.gain.linearRampToValueAtTime(vol, t0 + 0.006);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
       osc.connect(gain);
-      gain.connect(c.destination);
+      gain.connect(this.masterGain);
       osc.start(t0);
-      osc.stop(t0 + duration + 0.015);
+      osc.stop(t0 + duration + 0.02);
     } catch {
       // Ignore scheduling errors if audio context is interrupted
     }
@@ -67,7 +71,7 @@ class SoundEngine {
 
   playNoiseBurst(duration = 0.06, vol = 0.05, filterFreq = 900) {
     const c = this.ensureCtx();
-    if (!c) return;
+    if (!c || !this.masterGain || this.muted) return;
     try {
       const len = Math.max(1, Math.floor(c.sampleRate * duration));
       const buf = c.createBuffer(1, len, c.sampleRate);
@@ -90,9 +94,9 @@ class SoundEngine {
 
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(c.destination);
+      gain.connect(this.masterGain);
       src.start(t0);
-      src.stop(t0 + duration + 0.01);
+      src.stop(t0 + duration + 0.015);
     } catch {
       // Ignore audio interruption
     }
@@ -103,14 +107,17 @@ class SoundEngine {
     if (this.muted || agentCount <= 0) {
       if (this.fan && this.ctx) {
         try {
-          this.fan.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
-          this.fan.whineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
+          const now = this.ctx.currentTime;
+          this.fan.gain.gain.cancelScheduledValues(now);
+          this.fan.whineGain.gain.cancelScheduledValues(now);
+          this.fan.gain.gain.setTargetAtTime(0, now, 0.05);
+          this.fan.whineGain.gain.setTargetAtTime(0, now, 0.05);
         } catch {}
       }
       return;
     }
     const c = this.ensureCtx();
-    if (!c) return;
+    if (!c || !this.masterGain) return;
 
     if (!this.fan) {
       try {
@@ -145,11 +152,11 @@ class SoundEngine {
 
         noise.connect(filter);
         filter.connect(gain);
-        gain.connect(c.destination);
+        gain.connect(this.masterGain);
 
         whineOsc.connect(whineFilter);
         whineFilter.connect(whineGain);
-        whineGain.connect(c.destination);
+        whineGain.connect(this.masterGain);
 
         noise.start();
         whineOsc.start();
@@ -160,11 +167,11 @@ class SoundEngine {
     }
 
     const ratio = Math.min(1, Math.log2(Math.max(1, agentCount)) / 7);
-    const hotBoost = agentCount > 32 ? (agentCount - 32) / 96 : 0;
+    const hotBoost = agentCount > 32 ? Math.min(1.5, (agentCount - 32) / 96) : 0;
     try {
       this.fan.filter.frequency.setTargetAtTime(160 + ratio * 520 + hotBoost * 360, c.currentTime, 0.25);
       this.fan.gain.gain.setTargetAtTime(0.012 + ratio * 0.045 + hotBoost * 0.025, c.currentTime, 0.25);
-      this.fan.whineOsc.frequency.setTargetAtTime(85 + ratio * 95 + hotBoost * 80, c.currentTime, 0.3);
+      this.fan.whineOsc.frequency.setTargetAtTime(85 + ratio * 95 + hotBoost * 90, c.currentTime, 0.3);
       this.fan.whineGain.gain.setTargetAtTime(hotBoost * 0.012, c.currentTime, 0.3);
     } catch {}
   }
@@ -190,6 +197,27 @@ class SoundEngine {
     this.playTone(160, 'sawtooth', 0.22, 0.075, 130, 0.11);
   }
 
+  winChord() {
+    // Crisp Win98 promotion chord
+    this.playTone(392.0, 'triangle', 0.22, 0.06, null, 0);
+    this.playTone(493.88, 'triangle', 0.24, 0.06, null, 0.05);
+    this.playTone(587.33, 'triangle', 0.28, 0.065, null, 0.1);
+    this.playTone(783.99, 'triangle', 0.38, 0.07, null, 0.15);
+  }
+
+  bsodBoom() {
+    this.playNoiseBurst(0.32, 0.11, 450);
+    this.playTone(140, 'sawtooth', 0.35, 0.09, 55, 0);
+    this.playTone(880, 'square', 0.14, 0.05, 220, 0.08);
+  }
+
+  outOfMemory() {
+    this.playTone(260, 'sawtooth', 0.14, 0.08, 220, 0);
+    this.playTone(195, 'sawtooth', 0.18, 0.085, 140, 0.12);
+    this.playTone(110, 'sawtooth', 0.42, 0.095, 52, 0.26);
+    this.playNoiseBurst(0.18, 0.06, 700);
+  }
+
   tiboPager() {
     this.playTone(1046, 'square', 0.08, 0.055, null, 0);
     this.playTone(1318, 'square', 0.08, 0.055, null, 0.1);
@@ -211,7 +239,6 @@ class SoundEngine {
   }
 
   shredSlam(stepIndex = 0) {
-    // Escalating Win98 error/thud chime as terminals slam shut
     const freq = Math.min(900, 190 + stepIndex * 34);
     this.playTone(freq, 'sawtooth', 0.1, 0.07, freq * 0.55);
     this.playNoiseBurst(0.045, 0.035, 1200);
@@ -235,10 +262,21 @@ class SoundEngine {
 
   setMuted(muted) {
     this.muted = Boolean(muted);
+    if (this.ctx && this.masterGain) {
+      const now = this.ctx.currentTime;
+      try {
+        // Hard immediate mute/unmute on master bus so scheduled chimes & fan cut instantly
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setValueAtTime(this.muted ? 0 : 1, now);
+      } catch {}
+    }
     if (this.muted && this.fan && this.ctx) {
       try {
-        this.fan.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
-        this.fan.whineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
+        const now = this.ctx.currentTime;
+        this.fan.gain.gain.cancelScheduledValues(now);
+        this.fan.whineGain.gain.cancelScheduledValues(now);
+        this.fan.gain.gain.setValueAtTime(0, now);
+        this.fan.whineGain.gain.setValueAtTime(0, now);
       } catch {}
     } else if (!this.muted) {
       this.unlock();

@@ -156,10 +156,11 @@
           <legend>Swarm Incident Timeline</legend>
           <div class="timeline-row" id="timeline-row">
             <span class="tl-chip" data-milestone="4">4: SOS</span>
-            <span class="tl-chip" data-milestone="16">16: GASLIGHT</span>
+            <span class="tl-chip" data-milestone="16">16: GAS</span>
             <span class="tl-chip" data-milestone="32">32: TIBO</span>
+            <span class="tl-chip" data-milestone="48">48: HR</span>
             <span class="tl-chip" data-milestone="64">64: MOCAP</span>
-            <span class="tl-chip" data-milestone="128">128: UE5.9</span>
+            <span class="tl-chip" data-milestone="128">128: UE5</span>
           </div>
         </fieldset>
 
@@ -299,6 +300,42 @@
     </div>
 
     <!-- ============================================================
+         NEW MEME BEAT: AT 48 AGENTS — PERFORMANCE_REVIEW.EXE
+         ============================================================ -->
+    <div id="backdrop-hr" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-hr">
+      <div class="win-window modal-window bevel-out" id="modal-hr" data-window-id="modal-hr">
+        <div class="win-titlebar titlebar-warn" data-drag="modal-hr">
+          <div class="win-title-left">
+            <span class="win-title-text" id="title-hr">PERFORMANCE_REVIEW.EXE</span>
+          </div>
+          <div class="win-title-controls">
+            <button class="win-ctrl-btn" type="button" disabled title="Action required">X</button>
+          </div>
+        </div>
+        <div class="win-body">
+          <div class="dialog-row">
+            <div class="win-icon-badge icon-warn" aria-hidden="true">!</div>
+            <div class="dialog-copy">
+              <p class="dialog-lead"><strong>HR VIOLATION — MODEL_A:</strong></p>
+              <p>Lead Agent (Model_A) caught writing poetry instead of C++ collision. Recommend immediate termination.</p>
+            </div>
+          </div>
+
+          <div class="excuse-box bevel-panel hidden" id="hr-excuse"></div>
+
+          <div class="modal-actions modal-actions-stack">
+            <button id="btn-hr-fire" class="win-btn win-btn-danger" type="button">
+              FIRE &amp; PROMOTE NEW BOSS
+            </button>
+            <button id="btn-hr-chance" class="win-btn" type="button">
+              GIVE ONE MORE CHANCE
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
          SCRIPTED EVENT 4: AT 64 AGENTS — FLOOR-ROLL MOCAP QTE
          ============================================================ -->
     <div id="backdrop-mocap" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-mocap">
@@ -341,7 +378,7 @@
             <span class="win-title-text" id="title-snowboard">UE5.9_SNOWBOARD_FINAL_v47.exe — [12 FPS | SHADER COMPILING]</span>
           </div>
           <div class="win-title-controls">
-            <button class="win-ctrl-btn" type="button" id="btn-sb-close" title="Emergency exit" disabled>X</button>
+            <button class="win-ctrl-btn" type="button" id="btn-sb-close" title="Return to Orchestrator" aria-label="Close playtest window">X</button>
           </div>
         </div>
         <div class="win-body">
@@ -360,11 +397,42 @@
             <span class="sb-hint">Steer: A / D or Arrows</span>
             <button id="btn-sb-right" class="win-btn sb-steer-btn" type="button">RIGHT (D) &gt;&gt;</button>
           </div>
+          <div class="sb-mega-row">
+            <button id="btn-sb-spawn-more" class="win-btn" type="button">
+              SPAWN SWARM (128 -&gt; 256)
+            </button>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Giant red button slammed onto screen after 8s or first crash -->
+    <!-- ============================================================
+         SECRET EASTER EGG: AT 1024 MEGA SWARM — ARTIFACT_OUTPUT.BMP
+         ============================================================ -->
+    <div id="backdrop-artifact" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-artifact">
+      <div class="win-window modal-window modal-artifact bevel-out" id="modal-artifact">
+        <div class="win-titlebar" data-drag="modal-artifact">
+          <div class="win-title-left">
+            <span class="win-title-text" id="title-artifact">ARTIFACT_OUTPUT.BMP</span>
+          </div>
+          <div class="win-title-controls">
+            <button class="win-ctrl-btn" type="button" id="btn-close-artifact" aria-label="Close">X</button>
+          </div>
+        </div>
+        <div class="win-body artifact-body">
+          <div class="artifact-frame bevel-in">
+            <canvas id="artifact-canvas" width="64" height="64" aria-label="Golden pixel-art RPG sword and shield icon"></canvas>
+          </div>
+          <p class="artifact-caption">"$10,615.37 well spent. Zero gameplay, 10/10 icon."</p>
+          <div class="artifact-meta">1024 MEGA SWARM • 64x64 • 16-BIT BMP</div>
+          <button id="btn-artifact-ok" class="win-btn win-btn-primary artifact-ok-btn" type="button">
+            OK (OUT OF MEMORY)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Giant red button slammed onto screen after 8s, crash, or Mega Swarm -->
     <div id="virus-slam-overlay" class="virus-slam hidden" role="alertdialog" aria-label="Emergency Terminate Swarm">
       <button id="btn-fire-everybody" class="win-btn win-btn-danger virus-slam-btn flashing-danger" type="button">
         FIRE EVERYBODY — IT'S BASICALLY A VIRUS
@@ -448,6 +516,9 @@
 
                 <div class="receipt-row"><span>PEAK AGENTS:</span><span id="rec-peak">128</span></div>
                 <div class="receipt-row"><span>AGENTS FIRED:</span><span id="rec-fired">128</span></div>
+                <div class="receipt-row"><span>MODELS FIRED:</span><span id="rec-models-fired">0</span></div>
+                <div class="receipt-row"><span>PEAK CPU TEMP:</span><span id="rec-peak-temp">99°C</span></div>
+                <div class="receipt-row"><span>MEGA SWARM:</span><span id="rec-mega">NO</span></div>
                 <div class="receipt-row"><span>FILES DELETED:</span><span>48,291</span></div>
                 <div class="receipt-row"><span>FLOOR ROLLS:</span><span id="rec-rolls">0</span></div>
                 <div class="receipt-row"><span>UE5 FEATURES:</span><span>0 (12 FPS)</span></div>
@@ -463,7 +534,9 @@
                   <span id="rec-burn">$8,215.37</span>
                 </div>
 
-                <div class="receipt-stamp">BASICALLY A VIRUS</div>
+                <div class="receipt-rank-stamp" id="rec-rank-stamp">GENERATIONAL PROMPTER</div>
+                <div class="receipt-verdict-line">VERDICT: "BASICALLY A VIRUS"</div>
+                <div class="receipt-mega-badge hidden" id="rec-mega-badge">★ 1024 MEGA SWARM SURVIVOR ★</div>
                 <div class="receipt-barcode" aria-hidden="true"></div>
                 <div class="receipt-foot">THANK YOU FOR SENDING EVERYONE TO WAR</div>
               </div>
@@ -507,8 +580,10 @@ Instructions:
 3. Do NOT let Agent #16 pitch "Blizzard Design".
 4. When your card explodes at 32 agents,
    wait for Tibo's pager message.
-5. Keep floor clear for mocap calibration at 64.
-6. At 128 agents, pray the shaders compile.</div>
+5. At 48 agents, fire poetry-writing Model_A.
+6. Keep floor clear for mocap calibration at 64.
+7. At 128 agents, pray the shaders compile.
+   (Do NOT mash SPAWN SWARM 3 more times...)</div>
           <div class="modal-actions">
             <button id="btn-ok-readme" class="win-btn" type="button">OK</button>
           </div>
@@ -516,6 +591,30 @@ Instructions:
       </div>
     </div>
   </main>
+
+  <!-- ============================================================
+       MOBILE 9:16 BOTTOM-THIRD DOCK (API BURN + TEMP + SPAWN CTA)
+       Always visible above taskbar on phones; hidden on desktop.
+       ============================================================ -->
+  <section id="mobile-hud-dock" class="bevel-out" aria-label="Swarm Quick Controls">
+    <div class="mobile-hud-metrics">
+      <div class="mobile-hud-stat bevel-in">
+        <span class="mh-label">API BURN</span>
+        <span class="mh-val mh-burn" id="mob-burn">$0.00</span>
+      </div>
+      <div class="mobile-hud-stat bevel-in">
+        <span class="mh-label">CPU TEMP</span>
+        <span class="mh-val mh-temp" id="mob-temp">42°C</span>
+      </div>
+      <div class="mobile-hud-stat bevel-in">
+        <span class="mh-label">AGENTS</span>
+        <span class="mh-val" id="mob-agents">1</span>
+      </div>
+    </div>
+    <button id="btn-mob-spawn" class="win-btn win-btn-primary mobile-spawn-cta" type="button">
+      SPAWN SWARM (1 -&gt; 2)
+    </button>
+  </section>
 
   <!-- ============================================================
        START MENU

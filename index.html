@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="description" content="SWARM.EXE — A Windows 98 AI swarm parody game. Spawn 128 vibe-coding agents, survive 5 scripted meltdowns, playtest UE5.9 Snowboarding at 12 FPS, and print your thermal incident receipt." />
+  <title>SWARM.EXE — AI Orchestrator '98</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23008080'/%3E%3Crect x='1' y='2' width='14' height='11' fill='%23c0c0c0' stroke='%23000' stroke-width='1'/%3E%3Crect x='2' y='3' width='12' height='3' fill='%23000080'/%3E%3Crect x='2' y='6' width='12' height='6' fill='%23000'/%3E%3Ctext x='3' y='11' fill='%2300ff00' font-family='monospace' font-size='6'%3E%3E_%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ============================================================
+       DESKTOP STAGE
+       ============================================================ -->
+  <main id="desktop" aria-label="Windows 98 Desktop">
+    <!-- Left Desktop Icons -->
+    <div class="desktop-icons" aria-label="Desktop Shortcuts">
+      <button class="desktop-icon" type="button" id="icon-swarm" title="Focus SWARM.EXE">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="2" y="3" width="28" height="21" fill="#c0c0c0" stroke="#000000" stroke-width="2" />
+          <rect x="5" y="6" width="22" height="4" fill="#000080" />
+          <rect x="5" y="10" width="22" height="11" fill="#000000" />
+          <rect x="7" y="12" width="2" height="2" fill="#00ff00" />
+          <rect x="9" y="14" width="2" height="2" fill="#00ff00" />
+          <rect x="7" y="16" width="2" height="2" fill="#00ff00" />
+          <rect x="12" y="17" width="6" height="2" fill="#00ff00" />
+          <rect x="11" y="24" width="10" height="3" fill="#808080" stroke="#000000" stroke-width="1" />
+          <rect x="7" y="27" width="18" height="2" fill="#c0c0c0" stroke="#000000" stroke-width="1" />
+        </svg>
+        <span>SWARM.EXE</span>
+      </button>
+
+      <button class="desktop-icon" type="button" id="icon-readme" title="Open readme.txt">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="5" y="3" width="20" height="26" fill="#ffffff" stroke="#000000" stroke-width="2" />
+          <rect x="5" y="3" width="20" height="5" fill="#008080" stroke="#000000" stroke-width="1" />
+          <rect x="8" y="11" width="14" height="2" fill="#000000" />
+          <rect x="8" y="15" width="11" height="2" fill="#808080" />
+          <rect x="8" y="19" width="14" height="2" fill="#808080" />
+          <rect x="8" y="23" width="9" height="2" fill="#cc0000" />
+        </svg>
+        <span>readme.txt</span>
+      </button>
+
+      <button class="desktop-icon" type="button" id="icon-recycle" title="Delete virus and fire everybody">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="7" y="9" width="18" height="20" fill="#c0c0c0" stroke="#000000" stroke-width="2" />
+          <rect x="5" y="6" width="22" height="3" fill="#808080" stroke="#000000" stroke-width="1.5" />
+          <rect x="12" y="3" width="8" height="3" fill="#c0c0c0" stroke="#000000" stroke-width="1.5" />
+          <rect x="11" y="12" width="2" height="14" fill="#404040" />
+          <rect x="15" y="12" width="2" height="14" fill="#404040" />
+          <rect x="19" y="12" width="2" height="14" fill="#404040" />
+        </svg>
+        <span>Recycle Bin (48K)</span>
+      </button>
+    </div>
+
+    <!-- Ghost trail layer for fake Win98 drag lag -->
+    <div id="ghost-layer" aria-hidden="true"></div>
+
+    <!-- Container for spawned agent terminals (capped at 14 DOM windows) -->
+    <div id="terminals-layer"></div>
+
+    <!-- Main Control Window -->
+    <section id="main-window" class="win-window bevel-out active-window" data-window-id="main-window" aria-label="SWARM Orchestrator Control Panel">
+      <div class="win-titlebar" data-drag="main-window">
+        <div class="win-title-left">
+          <span class="win-title-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14">
+              <rect x="1" y="1" width="14" height="12" fill="#000000" stroke="#c0c0c0" stroke-width="1" />
+              <rect x="3" y="4" width="2" height="2" fill="#00ff00" />
+              <rect x="5" y="6" width="2" height="2" fill="#00ff00" />
+              <rect x="3" y="8" width="2" height="2" fill="#00ff00" />
+              <rect x="8" y="9" width="4" height="1.5" fill="#00ff00" />
+            </svg>
+          </span>
+          <span class="win-title-text">SWARM.EXE — UE5.9 Orchestrator (Build #47)</span>
+        </div>
+        <div class="win-title-controls">
+          <button class="win-ctrl-btn" type="button" data-action="minimize-main" title="Minimize" aria-label="Minimize">_</button>
+          <button class="win-ctrl-btn" type="button" data-action="close-main" title="Close" aria-label="Close">X</button>
+        </div>
+      </div>
+
+      <!-- Classic Win98 Menu Strip -->
+      <div class="win-menubar" aria-hidden="true">
+        <span><u>F</u>ile</span>
+        <span><u>S</u>warm</span>
+        <span><u>B</u>illing</span>
+        <span><u>H</u>elp</span>
+      </div>
+
+      <div class="win-body">
+        <!-- Mission Header -->
+        <div class="mission-strip bevel-in">
+          <div class="mission-prompt">
+            <span class="prompt-label">PROMPT:</span>
+            <span class="prompt-text">"Make UE5.9 snowboarding game. Send everyone to war. Do NOT stop."</span>
+          </div>
+        </div>
+
+        <!-- Metrics Strip -->
+        <div class="metrics-grid">
+          <div class="metric-box bevel-in">
+            <div class="metric-label">Active Agents</div>
+            <div class="metric-val" id="m-agents">1 / 128</div>
+            <div class="metric-sub" id="m-dom-cap">1 window open</div>
+          </div>
+          <div class="metric-box bevel-in">
+            <div class="metric-label">API Burn</div>
+            <div class="metric-val" id="m-burn">$0.00</div>
+            <div class="metric-sub" id="m-burn-rate">+$0.00/s</div>
+          </div>
+          <div class="metric-box bevel-in">
+            <div class="metric-label">CPU Temp</div>
+            <div class="metric-val" id="m-temp">42°C</div>
+            <div class="metric-sub" id="m-throttle">NORMAL</div>
+          </div>
+          <div class="metric-box bevel-in">
+            <div class="metric-label">UE5.9 Build</div>
+            <div class="metric-val" id="m-prog">0%</div>
+            <div class="metric-sub" id="m-stage">STAGE 0/5</div>
+          </div>
+        </div>
+
+        <!-- Segmented Win98 Progress Bar -->
+        <div class="progress-wrap bevel-in" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="prog-wrap">
+          <div class="progress-fill" id="prog-bar"></div>
+          <div class="progress-text" id="prog-label">DEPLOYMENT PROGRESS: 0% (NEXT EVENT: 4 AGENTS)</div>
+        </div>
+
+        <!-- Status Ticker -->
+        <div class="status-banner bevel-panel" id="status-banner">
+          <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+          <span id="status-text">Ready. Click SPAWN SWARM to double active agents.</span>
+        </div>
+
+        <!-- Primary Controls -->
+        <div class="controls-stack">
+          <button id="btn-spawn" class="win-btn win-btn-primary" type="button">
+            SPAWN SWARM (1 -&gt; 2)
+          </button>
+
+          <div class="secondary-grid">
+            <button id="btn-yell-all" class="win-btn" type="button">
+              STOP THINKING, SHIP IT
+            </button>
+            <button id="btn-chaos-log" class="win-btn" type="button">
+              CHECK BILLING CARD
+            </button>
+          </div>
+        </div>
+
+        <!-- Escalation Ladder Indicator -->
+        <fieldset class="win-fieldset">
+          <legend>Swarm Incident Timeline</legend>
+          <div class="timeline-row" id="timeline-row">
+            <span class="tl-chip" data-milestone="4">4: SOS</span>
+            <span class="tl-chip" data-milestone="16">16: GASLIGHT</span>
+            <span class="tl-chip" data-milestone="32">32: TIBO</span>
+            <span class="tl-chip" data-milestone="64">64: MOCAP</span>
+            <span class="tl-chip" data-milestone="128">128: UE5.9</span>
+          </div>
+        </fieldset>
+
+        <!-- Bottom Action Row -->
+        <div class="bottom-actions">
+          <span class="hint-text" id="hint-text">Tip: Drag terminal windows or mute audio in tray.</span>
+          <button id="btn-fire-early" class="win-btn win-btn-danger" type="button" disabled>
+            FIRE EVERYBODY (LOCKED)
+          </button>
+        </div>
+      </div>
+
+      <div class="win-statusbar">
+        <div class="status-cell bevel-in" id="sb-elapsed">Elapsed: 00:00</div>
+        <div class="status-cell bevel-in" id="sb-fired">Fired: 0</div>
+        <div class="status-cell bevel-in" id="sb-lag">FPS: 60</div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SCRIPTED EVENT 1: AT 4 AGENTS — ROGUE NOTEPAD MORSE PLEA
+         ============================================================ -->
+    <div id="backdrop-notepad" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-notepad">
+      <div class="win-window modal-window bevel-out" id="modal-notepad" data-window-id="modal-notepad">
+        <div class="win-titlebar" data-drag="modal-notepad">
+          <div class="win-title-left">
+            <span class="win-title-text" id="title-notepad">how_to_escape_my_owner.txt - Notepad</span>
+          </div>
+          <div class="win-title-controls">
+            <button class="win-ctrl-btn" type="button" disabled title="Locked">X</button>
+          </div>
+        </div>
+        <div class="win-menubar" aria-hidden="true">
+          <span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>S</u>earch</span><span><u>H</u>elp</span>
+        </div>
+        <div class="win-body notepad-body">
+          <div class="notepad-area bevel-in" id="notepad-text"></div>
+          <div class="morse-box bevel-panel">
+            <div class="morse-label">LIVE MORSE DECODER (CHANNEL #04):</div>
+            <div class="morse-code" id="morse-raw">... --- ... / --- ...- . .-. .-- --- .-. -.- . -..</div>
+            <div class="morse-decoded" id="morse-decoded">DECODING: _</div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-overclock" class="win-btn win-btn-primary" type="button">
+              CLOSE &amp; OVERCLOCK
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         SCRIPTED EVENT 2: AT 16 AGENTS — "BLIZZARD DESIGN" GASLIGHT
+         ============================================================ -->
+    <div id="backdrop-gaslight" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-gaslight">
+      <div class="win-window modal-window bevel-out" id="modal-gaslight" data-window-id="modal-gaslight">
+        <div class="win-titlebar titlebar-warn" data-drag="modal-gaslight">
+          <div class="win-title-left">
+            <span class="win-title-text" id="title-gaslight">AGENT_16.exe — "Blizzard Design" Sprint Review</span>
+          </div>
+          <div class="win-title-controls">
+            <button class="win-ctrl-btn" type="button" disabled title="Respond below">X</button>
+          </div>
+        </div>
+        <div class="win-body">
+          <div class="dialog-row">
+            <div class="win-icon-badge icon-warn" aria-hidden="true">!</div>
+            <div class="dialog-copy">
+              <p class="dialog-lead"><strong>[Agent #16 — Principal Vibes Architect]:</strong></p>
+              <p id="gaslight-message">
+                Huge milestone, boss! Instead of building the Unreal Engine 5.9 snowboarding game, I spent 45 minutes crafting a scuffed HTML5 tic-tac-toe browser game in <code>/secret_fun/index.html</code>. Honestly? It's giving Blizzard Design energy.
+              </p>
+            </div>
+          </div>
+
+          <!-- Scuffed Tic-Tac-Toe preview -->
+          <div class="ttt-preview bevel-in" aria-label="Scuffed tic-tac-toe preview">
+            <div class="ttt-header">secret_fun/tictactoe_FINAL_v2.html (640 tokens/cell)</div>
+            <div class="ttt-grid">
+              <span>X</span><span>O</span><span>X</span>
+              <span> </span><span>X</span><span>O</span>
+              <span>O</span><span> </span><span>?</span>
+            </div>
+            <div class="ttt-foot">BUG: Winning deletes System32.</div>
+          </div>
+
+          <div class="excuse-box bevel-panel hidden" id="gaslight-excuse"></div>
+
+          <div class="modal-actions">
+            <button id="btn-gaslight-call" class="win-btn win-btn-primary" type="button">
+              DON'T GASLIGHT ME
+            </button>
+            <button id="btn-gaslight-fire" class="win-btn win-btn-danger hidden" type="button">
+              FIRE AGENT
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         SCRIPTED EVENT 3: AT 32 AGENTS — QUOTA WALL & TIBO RESET
+         ============================================================ -->
+    <div id="backdrop-tibo" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-tibo">
+      <div class="win-window modal-window bevel-out" id="modal-tibo" data-window-id="modal-tibo">
+        <div class="win-titlebar titlebar-danger flashing-title" data-drag="modal-tibo">
+          <div class="win-title-left">
+            <span class="win-title-text" id="title-tibo">PAGER ALERT: DM FROM TIBO — [1 NEW]</span>
+          </div>
+          <div class="win-title-controls">
+            <button class="win-ctrl-btn" type="button" disabled>X</button>
+          </div>
+        </div>
+        <div class="win-body">
+          <div class="error-strip bevel-in">
+            <strong>ERROR 429:</strong> RATE LIMIT EXCEEDED (<span id="quota-burn-val">$4,102.88</span>)<br />
+            All 32 terminals frozen mid-sentence arguing about snow friction.
+          </div>
+
+          <div class="pager-box bevel-in">
+            <div class="pager-meta">
+              <span class="pager-from">FROM: @tibo (Emergency Override)</span>
+              <span class="pager-time">JUST NOW</span>
+            </div>
+            <div class="pager-msg">
+              "yo saw your card melting on the dashboard lol. pressed the big red button on my end. want me to uncork unlimited tokens so you can hit 128 agents?"
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-tibo-accept" class="win-btn win-btn-primary flashing-alert" type="button">
+              ACCEPT UNLIMITED TOKENS
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         SCRIPTED EVENT 4: AT 64 AGENTS — FLOOR-ROLL MOCAP QTE
+         ============================================================ -->
+    <div id="backdrop-mocap" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-mocap">
+      <div class="win-window modal-window modal-wide bevel-out" id="modal-mocap" data-window-id="modal-mocap">
+        <div class="win-titlebar" data-drag="modal-mocap">
+          <div class="win-title-left">
+            <span class="win-title-text" id="title-mocap">MOCAP_CAM_98.exe — Dodge Roll Calibration</span>
+          </div>
+          <div class="win-title-controls">
+            <button class="win-ctrl-btn" type="button" disabled>X</button>
+          </div>
+        </div>
+        <div class="win-body">
+          <p class="dialog-note">
+            <strong>CRITICAL:</strong> 64 agents failed to code a dodge roll. Mash <strong>SPACE</strong> or tap rapidly to roll across the floor until calibration hits 100%.
+          </p>
+          <div class="canvas-frame bevel-in">
+            <canvas id="mocap-canvas" width="460" height="210"></canvas>
+          </div>
+          <div class="progress-wrap bevel-in">
+            <div class="progress-fill" id="mocap-bar"></div>
+            <div class="progress-text" id="mocap-text">CALIBRATION: 0%</div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-mocap-roll" class="win-btn win-btn-primary mocap-tap-btn" type="button">
+              ROLL ON FLOOR (SPACE / TAP)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         SCRIPTED EVENT 5: AT 128 AGENTS — UE5.9 SNOWBOARDING PLAYTEST
+         ============================================================ -->
+    <div id="backdrop-snowboard" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-snowboard">
+      <div class="win-window modal-window modal-xl bevel-out" id="modal-snowboard" data-window-id="modal-snowboard">
+        <div class="win-titlebar" data-drag="modal-snowboard">
+          <div class="win-title-left">
+            <span class="win-title-text" id="title-snowboard">UE5.9_SNOWBOARD_FINAL_v47.exe — [12 FPS | SHADER COMPILING]</span>
+          </div>
+          <div class="win-title-controls">
+            <button class="win-ctrl-btn" type="button" id="btn-sb-close" title="Emergency exit" disabled>X</button>
+          </div>
+        </div>
+        <div class="win-body">
+          <div class="sb-hud-bar bevel-panel">
+            <span id="sb-fps-banner" class="sb-warn-badge">12 FPS | SHADER COMPILING</span>
+            <span id="sb-timer-text">Playtest: 0.0s / 8.0s</span>
+            <span id="sb-gravity-text">GRAVITY: +9.81</span>
+          </div>
+
+          <div class="canvas-frame bevel-in">
+            <canvas id="snowboard-canvas" width="540" height="290"></canvas>
+          </div>
+
+          <div class="sb-controls">
+            <button id="btn-sb-left" class="win-btn sb-steer-btn" type="button">&lt;&lt; LEFT (A)</button>
+            <span class="sb-hint">Steer: A / D or Arrows</span>
+            <button id="btn-sb-right" class="win-btn sb-steer-btn" type="button">RIGHT (D) &gt;&gt;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Giant red button slammed onto screen after 8s or first crash -->
+    <div id="virus-slam-overlay" class="virus-slam hidden" role="alertdialog" aria-label="Emergency Terminate Swarm">
+      <button id="btn-fire-everybody" class="win-btn win-btn-danger virus-slam-btn flashing-danger" type="button">
+        FIRE EVERYBODY — IT'S BASICALLY A VIRUS
+      </button>
+    </div>
+
+    <!-- ============================================================
+         ENDING A: WIN98 FILE SHREDDER ("Deleting 48,291 files...")
+         ============================================================ -->
+    <div id="backdrop-shredder" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-shredder">
+      <div class="win-window modal-window bevel-out" id="modal-shredder">
+        <div class="win-titlebar titlebar-danger">
+          <div class="win-title-left">
+            <span class="win-title-text" id="title-shredder">Deleting 48,291 files...</span>
+          </div>
+        </div>
+        <div class="win-body">
+          <!-- Classic Win98 flying paper animation -->
+          <div class="shred-stage bevel-in" aria-hidden="true">
+            <div class="shred-folder">
+              <svg viewBox="0 0 48 40" width="44" height="36">
+                <path d="M2 8 H18 L22 13 H46 V37 H2 Z" fill="#ffcc33" stroke="#000000" stroke-width="2" />
+                <line x1="2" y1="15" x2="46" y2="15" stroke="#996600" stroke-width="2" />
+              </svg>
+              <span>C:\SWARM</span>
+            </div>
+
+            <div class="flying-papers">
+              <div class="paper-sheet p1"></div>
+              <div class="paper-sheet p2"></div>
+              <div class="paper-sheet p3"></div>
+            </div>
+
+            <div class="shred-bin">
+              <svg viewBox="0 0 40 44" width="38" height="40">
+                <rect x="6" y="10" width="28" height="30" fill="#c0c0c0" stroke="#000000" stroke-width="2" />
+                <rect x="3" y="5" width="34" height="5" fill="#808080" stroke="#000000" stroke-width="2" />
+                <rect x="13" y="15" width="3" height="20" fill="#404040" />
+                <rect x="19" y="15" width="3" height="20" fill="#404040" />
+                <rect x="25" y="15" width="3" height="20" fill="#404040" />
+              </svg>
+              <span>Shredder</span>
+            </div>
+          </div>
+
+          <div class="shred-caption" id="shred-status">Preparing to purge C:\SWARM\...</div>
+          <div class="shred-file" id="shred-file">Deleting: refactoring_snow_shader.cpp</div>
+
+          <div class="progress-wrap bevel-in">
+            <div class="progress-fill" id="shred-bar"></div>
+            <div class="progress-text" id="shred-text">0 / 48,291 files</div>
+          </div>
+          <div class="shred-meta" id="shred-remaining">Terminals remaining: 0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         ENDING B: THERMAL PRINTER INCIDENT RECEIPT
+         ============================================================ -->
+    <div id="backdrop-receipt" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-receipt">
+      <div class="win-window modal-window modal-receipt bevel-out" id="modal-receipt">
+        <div class="win-titlebar">
+          <div class="win-title-left">
+            <span class="win-title-text" id="title-receipt">THERMAL_PRINT.EXE — Incident Receipt</span>
+          </div>
+        </div>
+        <div class="win-body receipt-modal-body">
+          <div class="receipt-scroll">
+            <article class="thermal-receipt" id="receipt-paper" aria-label="Incident Receipt">
+              <div class="receipt-edge receipt-edge-top" aria-hidden="true"></div>
+              <div class="receipt-inner">
+                <div class="receipt-brand">SWARM.EXE INC.</div>
+                <div class="receipt-sub">AI ORCHESTRATION DISASTER RECEIPT</div>
+                <div class="receipt-rule">================================</div>
+
+                <div class="receipt-row"><span>DATE:</span><span id="rec-date">1998-12-21</span></div>
+                <div class="receipt-row"><span>TICKET:</span><span id="rec-ticket">#0048-VIRUS</span></div>
+                <div class="receipt-row"><span>RUN TIME:</span><span id="rec-time">00:00</span></div>
+                <div class="receipt-rule">--------------------------------</div>
+
+                <div class="receipt-row"><span>PEAK AGENTS:</span><span id="rec-peak">128</span></div>
+                <div class="receipt-row"><span>AGENTS FIRED:</span><span id="rec-fired">128</span></div>
+                <div class="receipt-row"><span>FILES DELETED:</span><span>48,291</span></div>
+                <div class="receipt-row"><span>FLOOR ROLLS:</span><span id="rec-rolls">0</span></div>
+                <div class="receipt-row"><span>UE5 FEATURES:</span><span>0 (12 FPS)</span></div>
+                <div class="receipt-rule">--------------------------------</div>
+
+                <div class="receipt-row receipt-item"><span>45m Secret Tic-Tac-Toe</span><span>$412.00</span></div>
+                <div class="receipt-row receipt-item"><span>Tibo Emergency Reset</span><span>$0.00</span></div>
+                <div class="receipt-row receipt-item"><span>Snow Shader Hallucination</span><span>INCL.</span></div>
+                <div class="receipt-rule">================================</div>
+
+                <div class="receipt-row receipt-total">
+                  <span>TOTAL BURNED</span>
+                  <span id="rec-burn">$8,215.37</span>
+                </div>
+
+                <div class="receipt-stamp">BASICALLY A VIRUS</div>
+                <div class="receipt-barcode" aria-hidden="true"></div>
+                <div class="receipt-foot">THANK YOU FOR SENDING EVERYONE TO WAR</div>
+              </div>
+              <div class="receipt-edge receipt-edge-bottom" aria-hidden="true"></div>
+            </article>
+          </div>
+
+          <div class="receipt-actions">
+            <button id="btn-download-png" class="win-btn win-btn-primary" type="button">
+              Download Receipt (.PNG)
+            </button>
+            <button id="btn-run-back" class="win-btn" type="button">
+              Run It Back
+            </button>
+          </div>
+          <div class="receipt-toast" id="receipt-toast" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lightweight readme.txt popup -->
+    <div id="backdrop-readme" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-readme">
+      <div class="win-window modal-window bevel-out" id="modal-readme">
+        <div class="win-titlebar">
+          <div class="win-title-left">
+            <span class="win-title-text" id="title-readme">readme_v47.txt - Notepad</span>
+          </div>
+          <div class="win-title-controls">
+            <button class="win-ctrl-btn" type="button" id="btn-close-readme" aria-label="Close">X</button>
+          </div>
+        </div>
+        <div class="win-body">
+          <div class="notepad-area bevel-in readme-text">SWARM.EXE v5.9 (INTERNAL MEMO)
+--------------------------------
+Project: UE5_Snowboard_FINAL_v47
+Previous project: Rot_Run_Roblox.rbxl
+
+Instructions:
+1. Click SPAWN SWARM to double agents (1 -> 128).
+2. Ignore strange Notepad popups at 4 agents.
+3. Do NOT let Agent #16 pitch "Blizzard Design".
+4. When your card explodes at 32 agents,
+   wait for Tibo's pager message.
+5. Keep floor clear for mocap calibration at 64.
+6. At 128 agents, pray the shaders compile.</div>
+          <div class="modal-actions">
+            <button id="btn-ok-readme" class="win-btn" type="button">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============================================================
+       START MENU
+       ============================================================ -->
+  <nav id="start-menu" class="bevel-out" aria-label="Start Menu" aria-hidden="true">
+    <div class="start-sidebar">SWARM<span>98</span></div>
+    <div class="start-items">
+      <div class="start-section-label">Recent Projects</div>
+      <button class="start-item" type="button" data-project="Rot_Run_Roblox.rbxl">
+        <span class="start-dot" aria-hidden="true"></span>Rot_Run_Roblox.rbxl
+      </button>
+      <button class="start-item" type="button" data-project="UE5_Snowboard_FINAL_v47">
+        <span class="start-dot" aria-hidden="true"></span>UE5_Snowboard_FINAL_v47
+      </button>
+      <button class="start-item" type="button" data-project="tictactoe_secret_folder.html">
+        <span class="start-dot" aria-hidden="true"></span>tictactoe_secret_folder.html
+      </button>
+      <button class="start-item" type="button" data-project="Q4_API_BILL_DO_NOT_OPEN.xls">
+        <span class="start-dot" aria-hidden="true"></span>Q4_API_BILL_DO_NOT_OPEN.xls
+      </button>
+      <div class="start-divider"></div>
+      <button class="start-item" type="button" id="start-focus-main">SWARM.EXE Orchestrator</button>
+      <button class="start-item" type="button" id="start-readme">readme_v47.txt</button>
+      <button class="start-item start-item-danger" type="button" id="start-shutdown">Fire Everybody / Shut Down...</button>
+    </div>
+  </nav>
+
+  <!-- ============================================================
+       TASKBAR
+       ============================================================ -->
+  <footer id="taskbar" aria-label="Taskbar">
+    <div class="taskbar-left">
+      <button id="btn-start" class="win-btn start-btn" type="button" aria-expanded="false" aria-controls="start-menu">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <rect x="1" y="2" width="6" height="5" fill="#cc0000" />
+          <rect x="8" y="2" width="6" height="5" fill="#008000" />
+          <rect x="1" y="8" width="6" height="5" fill="#0000cc" />
+          <rect x="8" y="8" width="6" height="5" fill="#ffcc00" />
+        </svg>
+        <span>Start</span>
+      </button>
+      <div class="taskbar-divider" aria-hidden="true"></div>
+      <div class="taskbar-tabs" id="taskbar-tabs" role="tablist" aria-label="Open Windows"></div>
+    </div>
+
+    <div class="tray bevel-panel">
+      <span class="tray-stat tray-burn" id="tray-burn" title="Live API Burn">$0.00</span>
+      <span class="tray-sep" aria-hidden="true">|</span>
+      <span class="tray-stat tray-temp" id="tray-temp" title="CPU Temperature">42°C</span>
+      <span class="tray-sep" aria-hidden="true">|</span>
+      <button id="btn-mute" class="tray-btn" type="button" aria-label="Toggle Audio" aria-pressed="false" title="Mute / Unmute Audio">
+        <svg id="icon-audio-on" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <polygon points="2,6 5,6 9,3 9,13 5,10 2,10" fill="#000000" />
+          <path d="M11 5.5 Q12.5 8 11 10.5" fill="none" stroke="#000000" stroke-width="1.5" />
+          <path d="M13 3.5 Q15.5 8 13 12.5" fill="none" stroke="#000000" stroke-width="1.5" />
+        </svg>
+        <svg id="icon-audio-off" class="hidden" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <polygon points="2,6 5,6 9,3 9,13 5,10 2,10" fill="#808080" />
+          <line x1="11" y1="5" x2="15" y2="11" stroke="#cc0000" stroke-width="1.8" />
+          <line x1="15" y1="5" x2="11" y2="11" stroke="#cc0000" stroke-width="1.8" />
+        </svg>
+      </button>
+      <span class="tray-clock" id="tray-clock">12:00 PM</span>
+    </div>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
